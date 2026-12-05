@@ -1,5 +1,7 @@
 # csArithmetic
 
+[![build](https://github.com/Phil467/csArithmetic/actions/workflows/build.yml/badge.svg)](https://github.com/Phil467/csArithmetic/actions/workflows/build.yml)
+
 Exact integers, rationals, reals and complex numbers, written as a formula.
 
 ```cpp
@@ -30,7 +32,23 @@ int main()
 
 The header does not import `namespace std`.
 
+## Square root
+
+The floor of the square root of `10^999999`, an integer of one million digits, takes 0.44 s on x86_64. The root has 500,000 digits. [`examples/isqrt_million.cpp`](examples/isqrt_million.cpp) prints the time measured on the machine that runs it. The arithmetic stays inline in the header.
+
+```text
+g++ -std=c++17 -O2 -DNDEBUG -Iopt/csArithmeticOpt-13 examples/isqrt_million.cpp opt/csArithmeticOpt-13/build/linux/libcsArithmeticOpt13.a
+```
+
 ## Build
+
+CMake, from the repository root:
+
+```text
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+./build/formula
+```
 
 The prebuilt archives are static libraries. `CSARITHMETIC_STATIC` is defined in the example before the header.
 
@@ -59,6 +77,8 @@ ar rcs libcsArithmeticOpt13.a csArithmeticOpt13.o
 | [opt/docs/csArithmeticOpt_API.md](opt/docs/csArithmeticOpt_API.md) | API reference |
 | [opt/previous](opt/previous) | Earlier editions, kept under their original names |
 | [examples/formula.cpp](examples/formula.cpp) | The example above |
+| [examples/isqrt_million.cpp](examples/isqrt_million.cpp) | Square root of a million-digit integer |
+| [CMakeLists.txt](CMakeLists.txt) | Static library and the two examples |
 | [base](base) | Educational edition: reals and rationals stored as digit strings |
 
 A later edition is added under its own name, and edition 13 moves into `opt/previous`. The notes for each edition are in its `VERSION.md`. The longer introduction is [opt/README.md](opt/README.md).

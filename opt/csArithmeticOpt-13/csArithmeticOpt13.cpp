@@ -17,7 +17,9 @@ using namespace std;
 #include <cstdlib>
 #include <cstdio>
 #include <cmath>
+#include <iostream>
 #include <limits>
+#include <random>
 #include <type_traits>
 #include <atomic>
 #ifndef CS_BASE_Q
@@ -7258,4 +7260,106 @@ CS_FORCE_INLINE void csInteger::print(const char* title) const
   char* text = toDecimal();
   cout << "\n" << title << text << "\n";
   free(text);
+}
+
+namespace CSARITHMETIC
+{
+
+std::ostream& operator<<(std::ostream& os, const csRational& a)
+{
+  char* ns = csLimbsToDec(a.numerator, a.numSize);
+  char* ds = csLimbsToDec(a.denominator, a.denomSize);
+  if (a.sign)
+    os << "-" << ns << " / " << ds;
+  else
+    os << ns << " / " << ds;
+  free(ns);
+  free(ds);
+  return os;
+}
+
+std::ostream& operator<<(std::ostream& os, const csInteger& number)
+{
+  char* text = number.toDecimal();
+  os << text;
+  free(text);
+  return os;
+}
+
+std::ostream& operator<<(std::ostream& os, const csReal& a)
+{
+  char* formated = formatReal(a);
+  std::cout << formated;
+  free(formated);
+  return os;
+}
+
+}
+
+void csComplex::print(const char* title)
+{
+  char* realText = formatReal(real);
+  csReal shown = imag;
+  const char* operation = " + i*";
+  if (shown.negativeSign())
+  {
+    shown = -shown;
+    operation = " - i*";
+  }
+  char* imagText = formatReal(shown);
+  std::cout << "\n" << title << realText << operation << imagText << "\n";
+  free(realText);
+  free(imagText);
+}
+
+namespace CSARITHMETIC
+{
+
+std::ostream& operator<<(std::ostream& os, const csComplex& value)
+{
+  char* realText = formatReal(value.real);
+  csReal shown = value.imag;
+  const char* operation = " + i*";
+  if (shown.negativeSign())
+  {
+    shown = -shown;
+    operation = " - i*";
+  }
+  char* imagText = formatReal(shown);
+  os << realText << operation << imagText;
+  free(realText);
+  free(imagText);
+  return os;
+}
+
+}
+
+void csComplex_q::print(const char* title)
+{
+  csRational shown = imag;
+  const char* operation = " + i*";
+  if (shown.negativeSign())
+  {
+    shown = negated(shown);
+    operation = " - i*";
+  }
+  std::cout << "\n" << title << real << operation << shown << "\n";
+}
+
+namespace CSARITHMETIC
+{
+
+std::ostream& operator<<(std::ostream& os, csComplex_q value)
+{
+  csRational shown = value.imag;
+  const char* operation = " + i*";
+  if (shown.negativeSign())
+  {
+    shown = value.negated(shown);
+    operation = " - i*";
+  }
+  os << value.real << operation << shown;
+  return os;
+}
+
 }

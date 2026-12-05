@@ -1,4 +1,6 @@
+#ifndef CSARITHMETIC_STATIC
 #define CSARITHMETIC_STATIC
+#endif
 #include "csArithmetic.h"
 
 using namespace CSARITHMETIC;

@@ -26,7 +26,7 @@
 #ifndef CSARITHMETIC_OPT13_H
 #define CSARITHMETIC_OPT13_H
 
-#include <iostream>
+#include <iosfwd>
 #include <cstdint>
 #include <cstring>
 #include <cstdlib>
@@ -337,20 +337,15 @@ char* filledString(const char* cstr, size_t size);
 #include <cstddef>
 #include <math.h>
 #include <time.h>
-#include <random>
-#include <iostream>
 #include <string.h>
-#include <complex>
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <complex>
 #include <functional>
-#include <iostream>
 #include <numeric>
 #include <type_traits>
-#include <cxxabi.h>//abi
-//#include <bits/stdc++.h>//auto
 struct source_location {
   static source_location current() { return {}; }
 };
@@ -594,18 +589,7 @@ CS_INLINE static char* csLimbsToDec(const void* raw, size_t n)
  * @brief Real number as a mantissa and an exponent.
  */
     operator csReal();
-    CS_FORCE_INLINE friend std::ostream& operator<<(std::ostream& os, const csRational& a)
-    {
-      char* ns = csLimbsToDec(a.numerator, a.numSize);
-      char* ds = csLimbsToDec(a.denominator, a.denomSize);
-      if(a.sign)
-        os << "-" << ns << " / " << ds;
-      else
-        os << ns << " / " << ds;
-      free(ns);
-      free(ds);
-      return os;
-    }
+    friend CSARITHMETIC_API std::ostream& operator<<(std::ostream& os, const csRational& a);
 /**
  * @brief Reports whether the value is zero.
  * @return True when the condition holds.
@@ -919,13 +903,7 @@ enum { csIntegerStackLimbs = 32 };
  */
     void print(const char* title) const;
 
-    CS_FORCE_INLINE friend std::ostream& operator<<(std::ostream& os, const csInteger& number)
-    {
-      char* text = number.toDecimal();
-      os << text;
-      free(text);
-      return os;
-    }
+    friend CSARITHMETIC_API std::ostream& operator<<(std::ostream& os, const csInteger& number);
 
     csInteger& widenAdd(const csInteger& other);
     csInteger& widenMul(const csInteger& other);
@@ -1629,13 +1607,7 @@ enum { csIntegerStackLimbs = 32 };
  * @brief Exact rational, numerator and denominator in limbs.
  */
     operator csRational();
-    CS_FORCE_INLINE friend std::ostream& operator<<(std::ostream& os, const csReal& a)
-    {
-      char*formated = formatReal(a);
-      std::cout<<formated;
-      free(formated);
-      return os;
-    }
+    friend CSARITHMETIC_API std::ostream& operator<<(std::ostream& os, const csReal& a);
 /**
  * @brief Copies the value.
  * @param a First operand.
@@ -2231,37 +2203,8 @@ enum { csIntegerStackLimbs = 32 };
  * @brief Prints the value.
  * @param title Title printed before the values.
  */
-    void print(const char* title)
-    {
-      char* realText = formatReal(real);
-      csReal shown = imag;
-      const char* operation = " + i*";
-      if (shown.negativeSign())
-      {
-        shown = -shown;
-        operation = " - i*";
-      }
-      char* imagText = formatReal(shown);
-      std::cout << "\n" << title << realText << operation << imagText << "\n";
-      free(realText);
-      free(imagText);
-    }
-    CS_FORCE_INLINE friend std::ostream& operator<<(std::ostream& os, csComplex value)
-    {
-      char* realText = formatReal(value.real);
-      csReal shown = value.imag;
-      const char* operation = " + i*";
-      if (shown.negativeSign())
-      {
-        shown = -shown;
-        operation = " - i*";
-      }
-      char* imagText = formatReal(shown);
-      os << realText << operation << imagText;
-      free(realText);
-      free(imagText);
-      return os;
-    }
+    CSARITHMETIC_API void print(const char* title);
+    friend CSARITHMETIC_API std::ostream& operator<<(std::ostream& os, const csComplex& value);
   };
 
   template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
@@ -2682,29 +2625,8 @@ enum { csIntegerStackLimbs = 32 };
  * @brief Prints the value.
  * @param title Title printed before the values.
  */
-    void print(const char* title)
-    {
-      csRational shown = imag;
-      const char* operation = " + i*";
-      if (shown.negativeSign())
-      {
-        shown = negated(shown);
-        operation = " - i*";
-      }
-      std::cout << "\n" << title << real << operation << shown << "\n";
-    }
-    CS_FORCE_INLINE friend std::ostream& operator<<(std::ostream& os, csComplex_q value)
-    {
-      csRational shown = value.imag;
-      const char* operation = " + i*";
-      if (shown.negativeSign())
-      {
-        shown = value.negated(shown);
-        operation = " - i*";
-      }
-      os << value.real << operation << shown;
-      return os;
-    }
+    CSARITHMETIC_API void print(const char* title);
+    friend CSARITHMETIC_API std::ostream& operator<<(std::ostream& os, csComplex_q value);
   };
 
   template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
