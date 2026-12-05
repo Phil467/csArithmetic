@@ -362,8 +362,6 @@ struct source_location {
 
 typedef unsigned char uchar;
 
-using namespace std;
-
 
 
 
@@ -1634,7 +1632,7 @@ enum { csIntegerStackLimbs = 32 };
     CS_FORCE_INLINE friend std::ostream& operator<<(std::ostream& os, const csReal& a)
     {
       char*formated = formatReal(a);
-      cout<<formated;
+      std::cout<<formated;
       free(formated);
       return os;
     }
@@ -2244,7 +2242,7 @@ enum { csIntegerStackLimbs = 32 };
         operation = " - i*";
       }
       char* imagText = formatReal(shown);
-      cout << "\n" << title << realText << operation << imagText << "\n";
+      std::cout << "\n" << title << realText << operation << imagText << "\n";
       free(realText);
       free(imagText);
     }
@@ -2693,7 +2691,7 @@ enum { csIntegerStackLimbs = 32 };
         shown = negated(shown);
         operation = " - i*";
       }
-      cout << "\n" << title << real << operation << shown << "\n";
+      std::cout << "\n" << title << real << operation << shown << "\n";
     }
     CS_FORCE_INLINE friend std::ostream& operator<<(std::ostream& os, csComplex_q value)
     {

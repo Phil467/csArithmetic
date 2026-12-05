@@ -1,5 +1,7 @@
 #include "csArithmeticOpt13.h"
 
+using namespace std;
+
 #ifdef CS_STATIC_LIB
 #undef CS_FORCE_INLINE
 #undef CS_INLINE
