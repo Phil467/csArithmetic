@@ -30,6 +30,7 @@
 #include <cstdint>
 #include <cstring>
 #include <cstdlib>
+#include <vector>
 
 namespace __mem_man
 {
@@ -347,11 +348,13 @@ char* filledString(const char* cstr, size_t size);
 #include <iostream>
 #include <numeric>
 #include <type_traits>
-#include <cxxabi.h>
+#include <cxxabi.h>//abi
+//#include <bits/stdc++.h>//auto
 struct source_location {
   static source_location current() { return {}; }
 };
 
+//#include "csPARALLEL.h"
 
 #define CS_POSITIVE_NUMBER 0
 #define CS_NEGATIVE_NUMBER 1
@@ -359,6 +362,9 @@ struct source_location {
 typedef unsigned char uchar;
 
 using namespace std;
+
+
+
 
 
 typedef struct
@@ -604,25 +610,25 @@ CS_INLINE static char* csLimbsToDec(const void* raw, size_t n)
  */
     double getDouble();
 /**
- * @brief Converts the rational to a double.
- * The result is rounded. A value outside the range becomes infinity.
+ * @brief Converts the rational to double.
+ * The result is rounded to nearest. A value outside the range becomes infinite.
  * @return Double value.
  */
     double toDouble() const;
 /**
- * @brief Converts the rational to a long double.
- * The result is rounded. A value outside the range becomes infinity.
+ * @brief Converts the rational to long double.
+ * The result is rounded to nearest. A value outside the range becomes infinite.
  * @return Long double value.
  */
     long double toLongDouble() const;
 /**
- * @brief Converts the rational to a long.
+ * @brief Converts the rational to long.
  * The fraction is dropped toward zero. A value outside the range stops at the limit of the type.
  * @return Long value.
  */
     long toLong() const;
 /**
- * @brief Converts the rational to a long long.
+ * @brief Converts the rational to long long.
  * The fraction is dropped toward zero. A value outside the range stops at the limit of the type.
  * @return Long long value.
  */
@@ -639,14 +645,14 @@ CS_INLINE static char* csLimbsToDec(const void* raw, size_t n)
     void random(size_t nDigits, char digitMin=0, char digitMax=9, long exponent=0, bool sign=0);
 /**
  * @brief Fills the rational with a random value between two bounds.
- * The value lies on the grid @p nombreMin + k * 10^@p exponent. With digits from 0 to 9, k is uniform.
- * @param nombreMin Bound.
- * @param nombreMax Other bound.
+ * The value lies on the grid @p lowerBound + k * 10^@p exponent. When every digit from 0 to 9 is allowed, k is uniform.
+ * @param lowerBound Lower bound.
+ * @param upperBound Upper bound.
  * @param digitMin Smallest digit of k, from 0 to 9.
  * @param digitMax Largest digit of k, from 0 to 9.
  * @param exponent Decimal exponent of the step.
  */
-    void random(const csRational& nombreMin, const csRational& nombreMax, char digitMin=0, char digitMax=9, long exponent=0);
+    void random(const csRational& lowerBound, const csRational& upperBound, char digitMin=0, char digitMax=9, long exponent=0);
 /**
  * @brief Returns the larger of the two sizes.
  * @return Computed value.
@@ -667,6 +673,7 @@ CS_INLINE static char* csLimbsToDec(const void* raw, size_t n)
  * @param loc Call site, for diagnostics.
  */
     void clear(const source_location loc = source_location::current());
+    //void clear();
 
     [[deprecated("use assignValue")]]
     void setl(long num, size_t denom = 1) { assignValue(num, denom); }
@@ -836,25 +843,25 @@ enum { csIntegerStackLimbs = 32 };
  */
     char* toDecimal() const;
 /**
- * @brief Converts the integer to a double.
- * The result is rounded. A value outside the range becomes infinity.
+ * @brief Converts the integer to double.
+ * The result is rounded to nearest. A value outside the range becomes infinite.
  * @return Double value.
  */
     double toDouble() const;
 /**
- * @brief Converts the integer to a long double.
- * The result is rounded. A value outside the range becomes infinity.
+ * @brief Converts the integer to long double.
+ * The result is rounded to nearest. A value outside the range becomes infinite.
  * @return Long double value.
  */
     long double toLongDouble() const;
 /**
- * @brief Converts the integer to a long.
+ * @brief Converts the integer to long.
  * A value outside the range stops at the limit of the type.
  * @return Long value.
  */
     long toLong() const;
 /**
- * @brief Converts the integer to a long long.
+ * @brief Converts the integer to long long.
  * A value outside the range stops at the limit of the type.
  * @return Long long value.
  */
@@ -871,14 +878,14 @@ enum { csIntegerStackLimbs = 32 };
     void random(size_t nDigits, char digitMin=0, char digitMax=9, long exponent=0, bool sign=0);
 /**
  * @brief Fills the integer with a random value between two bounds.
- * The value lies on the grid @p nombreMin + k * 10^@p exponent. A negative exponent keeps the step at 1. With digits from 0 to 9, k is uniform.
- * @param nombreMin Bound.
- * @param nombreMax Other bound.
+ * The value lies on the grid @p lowerBound + k * 10^@p exponent. A negative exponent keeps the step at 1. When every digit from 0 to 9 is allowed, k is uniform.
+ * @param lowerBound Lower bound.
+ * @param upperBound Upper bound.
  * @param digitMin Smallest digit of k, from 0 to 9.
  * @param digitMax Largest digit of k, from 0 to 9.
  * @param exponent Decimal exponent of the step.
  */
-    void random(const csInteger& nombreMin, const csInteger& nombreMax, char digitMin=0, char digitMax=9, long exponent=0);
+    void random(const csInteger& lowerBound, const csInteger& upperBound, char digitMin=0, char digitMax=9, long exponent=0);
 /**
  * @brief Prints the value.
  * @param title Title printed before the value.
@@ -1536,14 +1543,14 @@ enum { csIntegerStackLimbs = 32 };
  */
     csReal integer();
 /**
- * @brief Converts the real to a double.
- * The result is rounded. A value outside the range becomes infinity.
+ * @brief Converts the real to double.
+ * The result is rounded to nearest. A value outside the range becomes infinite.
  * @return Double value.
  */
     double toDouble() const;
 /**
- * @brief Converts the real to a long double.
- * The result is rounded. A value outside the range becomes infinity.
+ * @brief Converts the real to long double.
+ * The result is rounded to nearest. A value outside the range becomes infinite.
  * @return Long double value.
  */
     long double toLongDouble() const;
@@ -1663,29 +1670,29 @@ enum { csIntegerStackLimbs = 32 };
  */
     void setFractionalDigit(size_t id, char digit);
 /**
- * @brief Assigns a power of ten.
+ * @brief Sets a power of ten.
  * @param power Power of ten.
  */
     void setPowerOfTen(long power);
 /**
  * @brief Draws a random value.
  * @param nDigits Number of digits.
- * @param digitMin Parameter @p digitMin.
- * @param digitMax Parameter @p digitMax.
+ * @param digitMin Argument @p digitMin.
+ * @param digitMax Argument @p digitMax.
  * @param exponent Decimal exponent.
  * @param sign Sign. Zero when the number is positive.
  */
     void random(size_t nDigits, char digitMin=0, char digitMax=9, long exponent=0, bool sign=0);
 /**
  * @brief Fills the real with a random value between two bounds.
- * The value lies on the grid @p nombreMin + k * 10^@p exponent. With digits from 0 to 9, k is uniform.
- * @param nombreMin Bound.
- * @param nombreMax Other bound.
+ * The value lies on the grid @p lowerBound + k * 10^@p exponent. When every digit from 0 to 9 is allowed, k is uniform.
+ * @param lowerBound Lower bound.
+ * @param upperBound Upper bound.
  * @param digitMin Smallest digit of k, from 0 to 9.
  * @param digitMax Largest digit of k, from 0 to 9.
  * @param exponent Decimal exponent of the step.
  */
-    void random(const csReal& nombreMin, const csReal& nombreMax, char digitMin=0, char digitMax=9, long exponent=0);
+    void random(const csReal& lowerBound, const csReal& upperBound, char digitMin=0, char digitMax=9, long exponent=0);
 /**
  * @brief Counts the significant zeros of the mantissa.
  * @param initialPos Parameter @p initialPos.
@@ -1893,8 +1900,8 @@ enum { csIntegerStackLimbs = 32 };
     }
 /**
  * @brief Converts the complex value to complex<double>.
- * Each part is rounded. A part outside the range becomes infinity.
- * @return Machine complex value.
+ * Each part is rounded to nearest. A part outside the range becomes infinite.
+ * @return Complexe machine.
  */
     std::complex<double> toDouble() const
     {
@@ -1902,8 +1909,8 @@ enum { csIntegerStackLimbs = 32 };
     }
 /**
  * @brief Converts the complex value to complex<long double>.
- * Each part is rounded. A part outside the range becomes infinity.
- * @return Machine complex value.
+ * Each part is rounded to nearest. A part outside the range becomes infinite.
+ * @return Complexe machine.
  */
     std::complex<long double> toLongDouble() const
     {
@@ -1929,7 +1936,7 @@ enum { csIntegerStackLimbs = 32 };
     }
 /**
  * @brief Fills both parts with independent random values.
- * Each part is drawn as a real: same digit count, same exponent. Each part has its own sign.
+ * Each part is drawn like a real: same digits, same exponent. Each part has its own sign.
  * @param nDigits Number of digits in each part.
  * @param digitMin Smallest digit, from 0 to 9.
  * @param digitMax Largest digit, from 0 to 9.
@@ -1945,16 +1952,16 @@ enum { csIntegerStackLimbs = 32 };
 /**
  * @brief Fills both parts with random reals between two bounds.
  * Each part stays between the matching parts of the bounds, on the grid of step 10^@p exponent.
- * @param nombreMin Complex bound.
- * @param nombreMax Other complex bound.
+ * @param lowerBound Complex lower bound.
+ * @param upperBound Complex upper bound.
  * @param digitMin Smallest digit of the offset, from 0 to 9.
  * @param digitMax Largest digit of the offset, from 0 to 9.
  * @param exponent Decimal exponent of the step.
  */
-    void random(const csComplex& nombreMin, const csComplex& nombreMax, char digitMin=0, char digitMax=9, long exponent=0)
+    void random(const csComplex& lowerBound, const csComplex& upperBound, char digitMin=0, char digitMax=9, long exponent=0)
     {
-      real.random(nombreMin.real, nombreMax.real, digitMin, digitMax, exponent);
-      imag.random(nombreMin.imag, nombreMax.imag, digitMin, digitMax, exponent);
+      real.random(lowerBound.real, upperBound.real, digitMin, digitMax, exponent);
+      imag.random(lowerBound.imag, upperBound.imag, digitMin, digitMax, exponent);
     }
 
     csComplex operator+(const csComplex& other)
@@ -2374,71 +2381,6 @@ enum { csIntegerStackLimbs = 32 };
     {
       return csComplex_q((long)0, (long)1);
     }
-/**
- * @brief Converts the rational complex value to complex<double>.
- * Each part is rounded. A part outside the range becomes infinity.
- * @return Machine complex value.
- */
-    std::complex<double> toDouble() const
-    {
-      return std::complex<double>(real.toDouble(), imag.toDouble());
-    }
-/**
- * @brief Converts the rational complex value to complex<long double>.
- * Each part is rounded. A part outside the range becomes infinity.
- * @return Machine complex value.
- */
-    std::complex<long double> toLongDouble() const
-    {
-      return std::complex<long double>(real.toLongDouble(), imag.toLongDouble());
-    }
-/**
- * @brief Converts the rational complex value to complex<long>.
- * The fraction of each part is dropped toward zero. A part outside the range stops at the limit of the type.
- * @return Complex value of long integers.
- */
-    std::complex<long> toLong() const
-    {
-      return std::complex<long>(real.toLong(), imag.toLong());
-    }
-/**
- * @brief Converts the rational complex value to complex<long long>.
- * The fraction of each part is dropped toward zero. A part outside the range stops at the limit of the type.
- * @return Complex value of long long integers.
- */
-    std::complex<long long> toLongLong() const
-    {
-      return std::complex<long long>(real.toLongLong(), imag.toLongLong());
-    }
-/**
- * @brief Fills both parts with independent random rationals.
- * Each part is drawn as a rational: same digit count, same exponent. Each part has its own sign.
- * @param nDigits Number of digits in each part.
- * @param digitMin Smallest digit, from 0 to 9.
- * @param digitMax Largest digit, from 0 to 9.
- * @param exponent Decimal exponent.
- * @param signReal Sign of the real part. Zero when that part is positive.
- * @param signImag Sign of the imaginary part. Zero when that part is positive.
- */
-    void random(size_t nDigits, char digitMin=0, char digitMax=9, long exponent=0, bool signReal=0, bool signImag=0)
-    {
-      real.random(nDigits, digitMin, digitMax, exponent, signReal);
-      imag.random(nDigits, digitMin, digitMax, exponent, signImag);
-    }
-/**
- * @brief Fills both parts with random rationals between two bounds.
- * Each part stays between the matching parts of the bounds, on the grid of step 10^@p exponent.
- * @param nombreMin Complex bound.
- * @param nombreMax Other complex bound.
- * @param digitMin Smallest digit of the offset, from 0 to 9.
- * @param digitMax Largest digit of the offset, from 0 to 9.
- * @param exponent Decimal exponent of the step.
- */
-    void random(const csComplex_q& nombreMin, const csComplex_q& nombreMax, char digitMin=0, char digitMax=9, long exponent=0)
-    {
-      real.random(nombreMin.real, nombreMax.real, digitMin, digitMax, exponent);
-      imag.random(nombreMin.imag, nombreMax.imag, digitMin, digitMax, exponent);
-    }
 
     csComplex_q operator+(const csComplex_q& other)
     {
@@ -2659,6 +2601,71 @@ enum { csIntegerStackLimbs = 32 };
     csComplex_q reciprocal()
     {
       return csComplex_q((long)1) / *this;
+    }
+/**
+ * @brief Converts the rational complex to complex<double>.
+ * Each part is rounded to nearest. A part outside the range becomes infinite.
+ * @return Complexe machine.
+ */
+    std::complex<double> toDouble() const
+    {
+      return std::complex<double>(real.toDouble(), imag.toDouble());
+    }
+/**
+ * @brief Converts the rational complex to complex<long double>.
+ * Each part is rounded to nearest. A part outside the range becomes infinite.
+ * @return Complexe machine.
+ */
+    std::complex<long double> toLongDouble() const
+    {
+      return std::complex<long double>(real.toLongDouble(), imag.toLongDouble());
+    }
+/**
+ * @brief Converts the rational complex to complex<long>.
+ * The fraction of each part is dropped toward zero. A part outside the range stops at the limit of the type.
+ * @return Complex value of long integers.
+ */
+    std::complex<long> toLong() const
+    {
+      return std::complex<long>(real.toLong(), imag.toLong());
+    }
+/**
+ * @brief Converts the rational complex to complex<long long>.
+ * The fraction of each part is dropped toward zero. A part outside the range stops at the limit of the type.
+ * @return Complex value of long long integers.
+ */
+    std::complex<long long> toLongLong() const
+    {
+      return std::complex<long long>(real.toLongLong(), imag.toLongLong());
+    }
+/**
+ * @brief Fills both parts with independent random rationals.
+ * Each part is drawn like a rational: same digits, same exponent. Each part has its own sign.
+ * @param nDigits Number of digits in each part.
+ * @param digitMin Smallest digit, from 0 to 9.
+ * @param digitMax Largest digit, from 0 to 9.
+ * @param exponent Decimal exponent.
+ * @param signReal Sign of the real part. Zero when that part is positive.
+ * @param signImag Sign of the imaginary part. Zero when that part is positive.
+ */
+    void random(size_t nDigits, char digitMin=0, char digitMax=9, long exponent=0, bool signReal=0, bool signImag=0)
+    {
+      real.random(nDigits, digitMin, digitMax, exponent, signReal);
+      imag.random(nDigits, digitMin, digitMax, exponent, signImag);
+    }
+/**
+ * @brief Fills both parts with random rationals between two bounds.
+ * Each part stays between the matching parts of the bounds, on the grid of step 10^@p exponent.
+ * @param lowerBound Complex lower bound.
+ * @param upperBound Complex upper bound.
+ * @param digitMin Smallest digit of the offset, from 0 to 9.
+ * @param digitMax Largest digit of the offset, from 0 to 9.
+ * @param exponent Decimal exponent of the step.
+ */
+    void random(const csComplex_q& lowerBound, const csComplex_q& upperBound, char digitMin=0, char digitMax=9, long exponent=0)
+    {
+      real.random(lowerBound.real, upperBound.real, digitMin, digitMax, exponent);
+      imag.random(lowerBound.imag, upperBound.imag, digitMin, digitMax, exponent);
     }
 /**
  * @brief Prints the value.
@@ -3168,6 +3175,404 @@ enum { csIntegerStackLimbs = 32 };
   char* gcd(char* a, char* b, size_t aSize, size_t bSize, size_t& gcdSize);
 
 
+
+  /**
+   * @brief Integer roots and the real root built on them.
+   * The square root doubles the number of correct bits and divides only a slice of that width.
+   */
+
+  inline long long csFloorDiv(long long a, long long b)
+  {
+    long long q = a / b;
+    if (a % b != 0 && ((a < 0) != (b < 0)))
+      --q;
+    return q;
+  }
+
+  inline int csBitLength(size_t x)
+  {
+    if (x == 0)
+      return 0;
+    return 64 - __builtin_clzll((unsigned long long)x);
+  }
+
+  inline csInteger csShlBits(const csInteger& number, size_t bits)
+  {
+    if (number.isZero() || bits == 0)
+      return number;
+    uint32_t word[2];
+    const uint32_t* digits = 0;
+    size_t count = 0;
+    csMaterialize_z(number, digits, count, word);
+    while (count > 1 && digits[count - 1] == 0)
+      --count;
+    size_t limb = bits >> 5;
+    unsigned b = (unsigned)(bits & 31);
+    std::vector<uint32_t> dst(count + limb + 1, 0);
+    if (b == 0)
+    {
+      for (size_t i = 0; i < count; ++i)
+        dst[i + limb] = digits[i];
+      dst.resize(count + limb);
+    }
+    else
+    {
+      uint32_t carry = 0;
+      for (size_t i = 0; i < count; ++i)
+      {
+        uint32_t cur = digits[i];
+        dst[i + limb] = (cur << b) | carry;
+        carry = cur >> (32 - b);
+      }
+      dst[count + limb] = carry;
+      if (!carry)
+        dst.resize(count + limb);
+    }
+    csInteger out;
+    csStoreRaw_z(out, dst.data(), dst.size(), number.isNegative());
+    return out;
+  }
+
+  inline csInteger csShrBits(const csInteger& number, size_t bits)
+  {
+    if (number.isZero() || bits == 0)
+      return number;
+    uint32_t word[2];
+    const uint32_t* digits = 0;
+    size_t count = 0;
+    csMaterialize_z(number, digits, count, word);
+    while (count > 1 && digits[count - 1] == 0)
+      --count;
+    size_t limb = bits >> 5;
+    unsigned b = (unsigned)(bits & 31);
+    if (limb >= count)
+      return csInteger(0LL);
+    size_t n = count - limb;
+    std::vector<uint32_t> dst(n, 0);
+    if (b == 0)
+    {
+      for (size_t i = 0; i < n; ++i)
+        dst[i] = digits[i + limb];
+    }
+    else
+    {
+      for (size_t i = 0; i + 1 < n; ++i)
+        dst[i] = (digits[i + limb] >> b) | (digits[i + limb + 1] << (32 - b));
+      dst[n - 1] = digits[count - 1] >> b;
+    }
+    csInteger out;
+    csStoreRaw_z(out, dst.data(), dst.size(), false);
+    return out;
+  }
+
+  inline csInteger csPow10(size_t k)
+  {
+    static csInteger cache[40];
+    static int ready = 0;
+    if (ready == 0)
+    {
+      cache[0] = csInteger(10LL);
+      ready = 1;
+    }
+    int need = 0;
+    size_t scan = k;
+    while (scan > 1)
+    {
+      scan >>= 1;
+      ++need;
+    }
+    while (ready <= need && ready < 40)
+    {
+      cache[ready] = cache[ready - 1] * cache[ready - 1];
+      ++ready;
+    }
+    csInteger acc(1LL);
+    int bit = 0;
+    while (k)
+    {
+      if (k & 1)
+        acc = acc * cache[bit];
+      k >>= 1;
+      ++bit;
+    }
+    return acc;
+  }
+
+  /**
+   * @brief Floor of the square root. The correct bits double at every step.
+   * @param number Non-negative integer.
+   * @return Greatest integer whose square does not exceed @p number.
+   */
+  inline csInteger csIntegerSquareRoot(const csInteger& number)
+  {
+    if (number.isNegative())
+      return csInteger(0LL);
+    size_t bits = number.bitCount();
+    if (bits <= 1)
+      return number;
+    size_t c = (bits - 1) / 2;
+    int cbits = csBitLength(c);
+    csInteger root(1LL);
+    size_t d = 0;
+    for (int s = cbits - 1; s >= 0; --s)
+    {
+      size_t e = d;
+      d = c >> (unsigned)s;
+      csInteger left = csShlBits(root, d - e - 1);
+      csInteger shifted = csShrBits(number, 2 * c - e - d + 1);
+      root = left + shifted / root;
+    }
+    if (root * root > number)
+      root = root - csInteger(1LL);
+    return root;
+  }
+
+  inline csInteger csNthRootSmall(unsigned long long value, long n)
+  {
+    if (value <= 1 || n < 2)
+      return csInteger((long long)value);
+    unsigned long long lo = 1;
+    unsigned long long hi = value;
+    while (lo < hi)
+    {
+      unsigned long long mid = lo + (hi - lo + 1) / 2;
+      unsigned __int128 power = 1;
+      bool overflow = false;
+      for (long i = 0; i < n; ++i)
+      {
+        if (mid != 0 && power > (~(unsigned __int128)0) / mid)
+        {
+          overflow = true;
+          break;
+        }
+        power *= mid;
+      }
+      if (overflow || power > value)
+        hi = mid - 1;
+      else
+        lo = mid;
+    }
+    return csInteger((long long)lo);
+  }
+
+  /**
+   * @brief Floor of the n-th root. Precision doubles, as for the square root.
+   * @param number Non-negative integer.
+   * @param n Order, at least 2.
+   * @return Greatest integer whose n-th power does not exceed @p number.
+   */
+  inline csInteger csIntegerNthRoot(const csInteger& number, long n)
+  {
+    if (n < 2 || number.isNegative() || number.isZero())
+      return csInteger(0LL);
+    if (n == 2)
+      return csIntegerSquareRoot(number);
+    if (number.bitCount() <= 62)
+      return csNthRootSmall((unsigned long long)number.toLongLong(), n);
+
+    size_t bits = number.bitCount();
+    size_t rootBits = (bits + (size_t)n - 1) / (size_t)n;
+    if (rootBits < 1)
+      rootBits = 1;
+    if (rootBits <= 12)
+    {
+      csInteger root(1LL);
+      csInteger limit = csShlBits(csInteger(1LL), rootBits + 1);
+      while (root < limit)
+      {
+        csInteger next = root + csInteger(1LL);
+        if (next.power((size_t)n) > number)
+          break;
+        root = next;
+      }
+      return root;
+    }
+
+    size_t k = rootBits / 2;
+    csInteger high = csShrBits(number, k * (size_t)n);
+    csInteger root = csIntegerNthRoot(high, n);
+    root = csShlBits(root, k);
+    if (root.isZero())
+      root = csInteger(1LL);
+    csInteger pow = root.power((size_t)n - 1);
+    if (!pow.isZero())
+      root = (csInteger((long long)(n - 1)) * root + number / pow) / csInteger((long long)n);
+    if (root.isZero())
+      root = csInteger(1LL);
+    for (int pass = 0; pass < 3; ++pass)
+    {
+      pow = root.power((size_t)n - 1);
+      if (pow.isZero())
+        break;
+      csInteger next = (csInteger((long long)(n - 1)) * root + number / pow) / csInteger((long long)n);
+      if (next == root || next + csInteger(1LL) == root)
+      {
+        if (next < root)
+          root = next;
+        break;
+      }
+      if (next.isZero())
+        break;
+      root = next;
+    }
+    for (int i = 0; i < 4; ++i)
+    {
+      csInteger power = root.power((size_t)n);
+      csInteger next = root + csInteger(1LL);
+      if (power <= number && next.power((size_t)n) > number)
+        return root;
+      if (power > number)
+        root = root - csInteger(1LL);
+      else
+        root = next;
+      if (root.isZero())
+        return csInteger(0LL);
+    }
+    return root;
+  }
+
+  inline csInteger csMantissaInteger(const csReal& value)
+  {
+    if (!value.mantissa || value.mantSize == 0)
+      return csInteger(0LL);
+    csInteger out;
+    csStoreRaw_z(out, (const uint32_t*)value.mantissa, value.mantSize, false);
+    return out;
+  }
+
+  inline csReal csRealFromInteger(const csInteger& number, int exponent)
+  {
+    uint32_t word[2];
+    const uint32_t* digits = 0;
+    size_t count = 0;
+    csMaterialize_z(number, digits, count, word);
+    while (count > 1 && digits && digits[count - 1] == 0)
+      --count;
+    csReal out(0L);
+    size_t n = count ? count : 1;
+    uint32_t* stored = (uint32_t*)malloc(n * sizeof(uint32_t));
+    if (!count)
+      stored[0] = 0;
+    else
+      memcpy(stored, digits, count * sizeof(uint32_t));
+    if (out.mantissa)
+      free(out.mantissa);
+    out.mantissa = (char*)stored;
+    out.mantSize = n;
+    out.exponent = exponent;
+    out.sign = number.isNegative() && count ? CS_NEGATIVE_NUMBER : CS_POSITIVE_NUMBER;
+    out.precision = 0;
+    return out;
+  }
+
+  /**
+   * @brief Real n-th root through the integer root, with @p decimalPlaces digits after the point.
+   * @param value Non-negative real.
+   * @param n Order, at least 2.
+   * @param decimalPlaces Digits kept after the decimal point. Guard digits are computed, then kept in the exponent.
+   * @return Root, or zero when @p value is negative, zero, or too small for the requested places.
+   */
+  inline csReal csRealRoot(csReal value, long n, int decimalPlaces)
+  {
+    if (n < 2 || value.isZero() || value.isNegative())
+      return csReal(0L);
+    if (decimalPlaces < 0)
+      decimalPlaces = 0;
+    long long extra = (long long)decimalPlaces + 8;
+    if (extra < 8)
+      extra = 8;
+    long long shift = (long long)value.exponent + extra * (long long)n;
+    csInteger mag = csMantissaInteger(value);
+    if (mag.isZero())
+      return csReal(0L);
+    if (shift >= 0)
+    {
+      if ((unsigned long long)shift > 4000000000ULL)
+        shift = 4000000000LL;
+      if (shift > 0)
+        mag = mag * csPow10((size_t)shift);
+    }
+    else
+    {
+      unsigned long long drop = (unsigned long long)(-shift);
+      if (drop > 4000000000ULL)
+        return csReal(0L);
+      csInteger divisor = csPow10((size_t)drop);
+      if (mag < divisor)
+        return csReal(0L);
+      mag = mag / divisor;
+    }
+    csInteger root = csIntegerNthRoot(mag, n);
+    if (root.isZero())
+      return csReal(0L);
+    long long resultExp = -extra;
+    if (resultExp > 2147483647LL)
+      resultExp = 2147483647LL;
+    if (resultExp < -2147483647LL)
+      resultExp = -2147483647LL;
+    return csRealFromInteger(root, (int)resultExp);
+  }
+
+  /**
+   * @brief Rounds to @p places digits after the decimal point, on the integer mantissa.
+   * @param value Real modified in place.
+   * @param places Digits after the decimal point.
+   */
+  inline void csRoundDecimal(csReal& value, int places)
+  {
+    if (places < 0)
+      places = 0;
+    if (value.isZero())
+    {
+      value.exponent = 0;
+      value.precision = 0;
+      return;
+    }
+    long long target = -(long long)places;
+    long long exp = value.exponent;
+    bool neg = value.negativeSign();
+    csInteger mag = csMantissaInteger(value);
+    if (mag.isZero())
+    {
+      value = csReal(0L);
+      return;
+    }
+    if (exp > target)
+    {
+      unsigned long long grow = (unsigned long long)(exp - target);
+      if (grow > 4000000000ULL)
+        grow = 4000000000ULL;
+      if (grow)
+        mag = mag * csPow10((size_t)grow);
+    }
+    else if (exp < target)
+    {
+      unsigned long long drop = (unsigned long long)(target - exp);
+      if (drop > 4000000000ULL)
+      {
+        value = csReal(0L);
+        return;
+      }
+      csInteger divisor = csPow10((size_t)drop);
+      csInteger rem;
+      csInteger q = mag.quotientAndRemainder(divisor, rem);
+      if (!rem.isZero() && rem * csInteger(2LL) >= divisor)
+        q = q + csInteger(1LL);
+      mag = q;
+    }
+    csReal rounded = csRealFromInteger(mag, (int)target);
+    if (neg && !rounded.isZero())
+      rounded.sign = CS_NEGATIVE_NUMBER;
+    long prec = value.precision;
+    value = rounded;
+    value.precision = prec;
+  }
+
+/**
+ * @brief Square root of a non-negative real, by the integer Newton iteration.
+ * @param value Non-negative real. A negative value yields zero.
+ * @return Square root at the working precision.
+ */
   inline csReal csHypot(csReal value)
   {
     if (value.isZero() || value.isNegative())
@@ -3178,23 +3583,11 @@ enum { csIntegerStackLimbs = 32 };
       precision = global;
     if (precision < 20)
       precision = 20;
-    value.setPrecision(precision + 4);
-    csReal one((long)1);
-    csReal two((long)2);
-    csReal guess = (value > one) ? value : one;
-    guess.setPrecision(precision + 4);
-    int reach = 1;
-    int steps = 0;
-    while (reach < precision + 4 && steps < 80)
-    {
-      csReal next = (guess + (value / guess)) / two;
-      next.setPrecision(precision + 4);
-      guess = next;
-      reach *= 2;
-      ++steps;
-    }
-    guess.setPrecision(precision);
-    return guess;
+    value.precision = 0;
+    csReal root = csRealRoot(value, 2, precision);
+    csRoundDecimal(root, precision);
+    root.precision = precision;
+    return root;
   }
 
   inline csReal csComplex::abs()
@@ -3209,7 +3602,9 @@ enum { csIntegerStackLimbs = 32 };
       prec = global;
     if (prec < 20)
       prec = 20;
-    return csHypot(norm());
+    csReal squared = norm();
+    squared.precision = prec;
+    return csHypot(squared);
   }
 
   inline csReal csComplex_q::abs()
@@ -3232,6 +3627,7 @@ enum { csIntegerStackLimbs = 32 };
     int prec = realPrecision();
     if (prec < 20)
       prec = 20;
+    decimal.precision = prec;
     return csHypot(decimal);
   }
 
@@ -3267,12 +3663,13 @@ enum { csIntegerStackLimbs = 32 };
 /**
  * @brief Reduces the value to the requested size.
  * @param a First operand.
- * @param sizeCondition Parameter @p sizeCondition.
+ * @param sizeCondition Requested size.
  * @return Resulting rational.
  */
 CSARITHMETIC_API CSARITHMETIC::csRational csReduce(CSARITHMETIC_API CSARITHMETIC::csRational a, size_t sizeCondition);
 
 using namespace CSARITHMETIC;
+
 
 [[deprecated("use formatReal")]]
 inline char* getPrintFormat(const csReal& a) { return formatReal(a); }
@@ -3374,5 +3771,8 @@ inline void makeModulusQ(char* a, char* b, char*& remain) { remainderDecimal(a, 
 inline char* makeModulusQ(char* a, char* b) { return remainderDecimal(a, b); }
 [[deprecated("use remainderDecimal")]]
 inline char* makeModulusQ(const char* a, const char* b) { return remainderDecimal(a, b); }
+
+typedef int (*csGpuMulFn)(const uint32_t* a, size_t na, const uint32_t* b, size_t nb, uint32_t* r);
+CSARITHMETIC_API void csSetGpuMul(csGpuMulFn fn);
 
 #endif

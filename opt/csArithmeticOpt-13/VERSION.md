@@ -10,7 +10,7 @@ The sign is not carried by the complex number. It is read on each part, with `ne
 
 `csComplex_q` is the same number, with two `csRational` parts. Sums, products, quotients and integer powers stay exact. `norm` is the squared modulus, still rational. `abs` converts that square to a real and takes its square root.
 
-The modulus uses a short Newton iteration written with the real operators. The personal root experiments are not part of this edition.
+The modulus is an integer square root. The known bits double at each step, and each step divides only a slice of the number. The same root, scaled to the requested decimals, is `csRealRoot`. `csRoundDecimal` rounds that result by an integer division by a power of ten. Personal root experiments are not part of this edition.
 
 ## Conversion and random values
 

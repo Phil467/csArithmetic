@@ -1,4 +1,3 @@
-#include <limits>
 #include "csArithmeticOpt13.h"
 
 #ifdef CS_STATIC_LIB
@@ -14,10 +13,39 @@
 #include <cstdint>
 #include <cstring>
 #include <cstdlib>
+#include <cstdio>
 #include <cmath>
+#include <limits>
+#include <type_traits>
+#include <atomic>
 #ifndef CS_BASE_Q
 #define CS_BASE_Q (4294967296LL)
 #endif
+
+static csGpuMulFn csGpuMulHook = nullptr;
+static std::atomic_flag csGpuMulBusy = ATOMIC_FLAG_INIT;
+
+CSARITHMETIC_API void csSetGpuMul(csGpuMulFn fn)
+{
+  csGpuMulHook = fn;
+}
+
+static bool csTryGpuMul(const uint32_t* a, size_t na, const uint32_t* b, size_t nb, uint32_t* r)
+{
+  csGpuMulFn fn = csGpuMulHook;
+  if (!fn)
+    return false;
+  if (csGpuMulBusy.test_and_set(std::memory_order_acq_rel))
+    return false;
+  int rc = 1;
+  try {
+    rc = fn(a, na, b, nb, r);
+  } catch (...) {
+    rc = 1;
+  }
+  csGpuMulBusy.clear(std::memory_order_release);
+  return rc == 0;
+}
 
 namespace {
 
@@ -800,7 +828,8 @@ CS_INLINE void csMulRec_q(const uint32_t* a, size_t na, const uint32_t* b, size_
     return;
   }
   if (na >= (size_t)csFftCutoff_q && nb >= (size_t)csFftCutoff_q && csFftFits_q(na, nb)) {
-    csFftMul_q(a, na, b, nb, r);
+    if (!csTryGpuMul(a, na, b, nb, r))
+      csFftMul_q(a, na, b, nb, r);
     return;
   }
   if (na >= (size_t)csToomCutoff_q && nb >= (size_t)csToomCutoff_q) {
@@ -891,8 +920,10 @@ CS_INLINE void csMul_q(const uint32_t* a, size_t na, const uint32_t* b, size_t n
   }
   r.reserve(na + nb + 1);
   r.p[na + nb] = 0;
-  if (na >= (size_t)csFftCutoff_q && nb >= (size_t)csFftCutoff_q && csFftFits_q(na, nb))
-    csFftMul_q(a, na, b, nb, r.p);
+  if (na >= (size_t)csFftCutoff_q && nb >= (size_t)csFftCutoff_q && csFftFits_q(na, nb)) {
+    if (!csTryGpuMul(a, na, b, nb, r.p))
+      csFftMul_q(a, na, b, nb, r.p);
+  }
   else if (na < (size_t)csKaraCutoff_q || nb < (size_t)csKaraCutoff_q)
     csMulSchoolRaw_q(a, na, b, nb, r.p);
   else {
@@ -2101,6 +2132,7 @@ CS_INLINE void csCombine_r(const csLimbs_q& left, int leftNeg, const csLimbs_q& 
 }
 
 
+
 enum { CS_STACK_MAX = 2048 };
 
 struct csScratch {
@@ -2292,6 +2324,7 @@ CS_FORCE_INLINE static void csGcdModStep(char*& a, char*& b, char*& remain,
 }
 
 
+
 namespace {
 struct AddStorage {
   csBIDIGITS v[58][58];
@@ -2466,7 +2499,8 @@ CS_FORCE_INLINE char* CSARITHMETIC_API __mem_man::newString(char*cstr, size_t si
 CS_FORCE_INLINE char* CSARITHMETIC_API __mem_man::newString(const char*cstr, size_t begin, size_t end)
 {
   size_t size = end-begin;
-  
+  /*if(size)
+  {*/
     char* str = csAlloc<char>(size+1);
     for(size_t i=begin, j= 0; i<end; i++, j++)
     {
@@ -2474,7 +2508,9 @@ CS_FORCE_INLINE char* CSARITHMETIC_API __mem_man::newString(const char*cstr, siz
     }
     str[size] = '\0';
     return str;
-  
+  /*}
+  else
+    return 0;*/
 }
 
 
@@ -2512,6 +2548,7 @@ CS_FORCE_INLINE void __ar_man::getReady(char*&a,char*&b, size_t&opSize)
   {
     size_t delta = opSize-bSize;
     b = (char*)realloc(b,opSize+1);
+    //for(size_t i=bSize-1; i>=0; i--)
     for(size_t i=bSize-1,j=0; j<bSize; j++,i--)
     {
       b[i+delta] = b[i];
@@ -2525,6 +2562,7 @@ CS_FORCE_INLINE void __ar_man::getReady(char*&a,char*&b, size_t&opSize)
   {
     size_t delta = opSize-aSize;
     a = (char*)realloc(a,opSize+1);
+    //for(size_t i=aSize-1; i>=0; i--)
     for(size_t i=aSize-1,j=0; j<aSize; j++,i--)
     {
       a[i+delta] = a[i];
@@ -2609,6 +2647,7 @@ CS_FORCE_INLINE bool __ar_man::isaGreater2(char*a,char*b,size_t aSize,size_t bSi
   for(size_t i=0; i<aSize; i++)
   {
     int aid=i+ibegin;
+    //cout<< i << " - ai  "<<a[aid]<<" bi "<<b[i]<<"\n";
     if(a[aid]<b[i])
     {
       j++;
@@ -2619,15 +2658,18 @@ CS_FORCE_INLINE bool __ar_man::isaGreater2(char*a,char*b,size_t aSize,size_t bSi
     }
     if(k>j)
     {
+      //cout<< "  ai "<<a<<" bi "<<b<<" begin "<<ibegin<<"\n";
       bl = 1;
       break;
     }
     else if(k<j)
     {
+     // cout<< "  ai "<<a[aid]<<" bi "<<b[i]<<" begin "<<ibegin<<"\n";
       break;
     }
   }
   }
+  //cout<< "  bl  "<<bl<<"  "<<ibegin<<"\n";
   return bl;
 }
 
@@ -2670,6 +2712,7 @@ CS_FORCE_INLINE int __ar_man::getReadySub(char*&a,char*&b, size_t&opSize)
   {
     size_t delta = opSize-bSize;
     b = (char*)realloc(b,opSize+1);
+    //for(size_t i=bSize-1; i>=0; i--)
     for(size_t i=bSize-1,j=0; j<bSize; j++,i--)
     {
       b[i+delta] = b[i];
@@ -2684,6 +2727,7 @@ CS_FORCE_INLINE int __ar_man::getReadySub(char*&a,char*&b, size_t&opSize)
   {
     size_t delta = opSize-aSize;
     a = (char*)realloc(a,opSize+1);
+    //for(size_t i=aSize-1; i>=0; i--)
     for(size_t i=aSize-1,j=0; j<aSize; j++,i--)
     {
       a[i+delta] = a[i];
@@ -2721,6 +2765,8 @@ CS_FORCE_INLINE void __ar_man::getReady2(const char*a0,const char*b0, char*&a, c
   size_t bSize = strlen(b0);
   b = csAlloc<char>(bSize+1);
   a = csAlloc<char>(aSize+1);
+  //sprintf(b,"%s\0",b0); //make bugs
+  //sprintf(a,"%s\0",a0);
   opSize = aSize>bSize?aSize:bSize;
   if(aSize == bSize)
   {
@@ -2736,6 +2782,7 @@ CS_FORCE_INLINE void __ar_man::getReady2(const char*a0,const char*b0, char*&a, c
     size_t delta = opSize-bSize;
     b = (char*)realloc(b,opSize+1);
     b[opSize]='\0';
+    //for(size_t i=bSize-1; i>=0; i--) // app bug
     for(size_t i=bSize-1,j=0; j<bSize; j++,i--)
     {
       b[i+delta] = b0[i];
@@ -2744,6 +2791,7 @@ CS_FORCE_INLINE void __ar_man::getReady2(const char*a0,const char*b0, char*&a, c
     {
       b[i] = '0';
     }
+   // bSize = opSize;
 
     for(size_t i=0; i<aSize; i++)
       a[i] = a0[i];
@@ -2754,6 +2802,7 @@ CS_FORCE_INLINE void __ar_man::getReady2(const char*a0,const char*b0, char*&a, c
     size_t delta = opSize-aSize;
     a = (char*)realloc(a,opSize+1);
     a[opSize]='\0';
+    //for(size_t i=aSize-1; i>=0; i--)
     for(size_t i=aSize-1,j=0; j<aSize; j++,i--)
     {
       a[i+delta] = a0[i];
@@ -2777,6 +2826,8 @@ CS_FORCE_INLINE bool __ar_man::getReadySub2(const char*a0,const char*b0, char*&a
   size_t bSize = strlen(b0);
   b = csAlloc<char>(bSize+1);
   a = csAlloc<char>(aSize+1);
+  //sprintf(b,"%s\0",b0); //make bugs
+  //sprintf(a,"%s\0",a0);
   bool sign = 0;
   opSize = aSize>bSize?aSize:bSize;
   if(aSize == bSize)
@@ -2809,6 +2860,7 @@ CS_FORCE_INLINE bool __ar_man::getReadySub2(const char*a0,const char*b0, char*&a
     size_t delta = opSize-bSize;
     b = (char*)realloc(b,opSize+1);
     b[opSize]='\0';
+    //for(size_t i=bSize-1; i>=0; i--) // app bug
     for(size_t i=bSize-1,j=0; j<bSize; j++,i--)
     {
       b[i+delta] = b0[i];
@@ -2817,6 +2869,7 @@ CS_FORCE_INLINE bool __ar_man::getReadySub2(const char*a0,const char*b0, char*&a
     {
       b[i] = '0';
     }
+   // bSize = opSize;
 
     for(size_t i=0; i<aSize; i++)
       a[i] = a0[i];
@@ -2827,6 +2880,7 @@ CS_FORCE_INLINE bool __ar_man::getReadySub2(const char*a0,const char*b0, char*&a
     size_t delta = opSize-aSize;
     a = (char*)realloc(a,opSize+1);
     a[opSize]='\0';
+    //for(size_t i=aSize-1; i>=0; i--)
     for(size_t i=aSize-1,j=0; j<aSize; j++,i--)
     {
       a[i+delta] = a0[i];
@@ -2854,6 +2908,8 @@ CS_FORCE_INLINE bool __ar_man::getReadySub2(const char*a0,const char*b0, char*&a
 CS_FORCE_INLINE bool __ar_man::getReadySub3(const char*a0,const char*b0, char*&a, char*&b, size_t aSize, size_t bSize, size_t&opSize)
 {// avoid putting zeros in front of numbers !!!!!
 
+  //sprintf(b,"%s\0",b0); //make bugs
+  //sprintf(a,"%s\0",a0);
 
   int sign = 0;
   opSize = aSize>bSize?aSize:bSize;
@@ -2890,6 +2946,7 @@ CS_FORCE_INLINE bool __ar_man::getReadySub3(const char*a0,const char*b0, char*&a
     size_t delta = opSize-bSize;
     b = csAlloc<char>(opSize+1);
     b[opSize]='\0';
+    //for(size_t i=bSize-1; i>=0; i--) // app bug
     for(size_t i=bSize-1,j=0; j<bSize; j++,i--)
     {
       b[i+delta] = b0[i];
@@ -2898,6 +2955,7 @@ CS_FORCE_INLINE bool __ar_man::getReadySub3(const char*a0,const char*b0, char*&a
     {
       b[i] = '0';
     }
+   // bSize = opSize;
     a = csAlloc<char>(aSize+1);
     for(size_t i=0; i<aSize; i++)
       a[i] = a0[i];
@@ -2908,6 +2966,7 @@ CS_FORCE_INLINE bool __ar_man::getReadySub3(const char*a0,const char*b0, char*&a
     size_t delta = opSize-aSize;
     a = csAlloc<char>(opSize+1);
     a[opSize]='\0';
+    //for(size_t i=aSize-1; i>=0; i--)
     for(size_t i=0; i<delta; i++)
     {
       a[i] = '0';
@@ -3048,6 +3107,7 @@ CS_FORCE_INLINE bool __ar_man::removeFrontZeros(char*&a, size_t& size)
     a[1] = '\0';
     size = 1;
   }
+  //cout<<" end ---- ha\n";
   return 0;
 }
 
@@ -3094,6 +3154,9 @@ CS_FORCE_INLINE void CSARITHMETIC_API CSARITHMETIC::addDecimal(char*a, char*b, c
 {
   csBIDIGITS prevCarry={'0','0'};
   size_t m=opSize-1;
+  //for(i=m; i>=0; i--)
+  //cout<<" a = "<<a<< " \n";
+  //cout<<" b = "<<b<< " \n";
 
   for(size_t i=m,j=0; j<opSize; j++, i-=1)
   {
@@ -3106,6 +3169,7 @@ CS_FORCE_INLINE void CSARITHMETIC_API CSARITHMETIC::addDecimal(char*a, char*b, c
   result[0] = prevCarry.units;//important !!
   removeFrontZeros(result, resSize);
 
+  //result[0] = prevCarry.tens;
 }
 
 CS_FORCE_INLINE char* CSARITHMETIC_API CSARITHMETIC::addDecimal(char*a,char*b)
@@ -3164,6 +3228,8 @@ using namespace __ar_man;
 CS_FORCE_INLINE void CSARITHMETIC_API CSARITHMETIC::buildSubtractionTable()
 {
 }
+
+
 
 
 CS_FORCE_INLINE csBIDIGITS CSARITHMETIC_API CSARITHMETIC::subtractionStep(int i)
@@ -3258,6 +3324,7 @@ CS_FORCE_INLINE char* CSARITHMETIC_API CSARITHMETIC::subtractDecimal(char*a,char
 }
 
 
+
 CS_FORCE_INLINE char* CSARITHMETIC_API CSARITHMETIC::subtractDecimal(const char*a,const char*b)
 {
   size_t aSize = strlen(a);
@@ -3278,6 +3345,7 @@ CS_FORCE_INLINE char* CSARITHMETIC_API CSARITHMETIC::subtractDecimal(const char*
 /* ---- src/csMultiplication.cpp ---- */
 using namespace __mem_man;
 using namespace __ar_man;
+
 
 
 CS_FORCE_INLINE void CSARITHMETIC_API CSARITHMETIC::buildMultiplicationTable()
@@ -3423,9 +3491,11 @@ using namespace __mem_man;
 using namespace __ar_man;
 
 
+
 CS_FORCE_INLINE void CSARITHMETIC_API CSARITHMETIC::buildDivisionTable()
 {
 }
+
 
 
 CS_FORCE_INLINE void CSARITHMETIC_API CSARITHMETIC::subtractPartialQuotient(char*a, char*b, char*&result, size_t opSize, size_t frontOffset)
@@ -3558,6 +3628,7 @@ CS_FORCE_INLINE char const* CSARITHMETIC_API CSARITHMETIC::divideDecimal(char*_a
     size_t diff = aSize-skipZerosLen;
     nextSize++;
     tmpResSizeForSub = nextSize-skipZerosLen;
+    //cmp = isaGreater2(a,b,tmpResSizeForSub,bSize,skipZerosLen);
     cmp = (nextSize>skipZerosLen&&nextSize<=aSize)&&isaGreaterEqual2(a,b,tmpResSizeForSub,bSize,skipZerosLen);
     if(diff < bSize || (diff==bSize && !cmp) || nextSize>aSize)
     {
@@ -3735,6 +3806,7 @@ CS_FORCE_INLINE char const* CSARITHMETIC_API CSARITHMETIC::divideDecimal(char*_a
     nextSize++;
     
     tmpResSizeForSub = nextSize-skipZerosLen;
+    //cmp = isaGreater2(a,b,tmpResSizeForSub,bSize,skipZerosLen);
     cmp =  (nextSize>skipZerosLen&&nextSize<=aSize)&&isaGreaterEqual2(a,b,tmpResSizeForSub,bSize,skipZerosLen);
     if(diff < bSize || (diff==bSize && !cmp) || nextSize>aSize)
     {
@@ -4284,6 +4356,8 @@ using namespace __ar_man;
 using namespace CSARITHMETIC;
 
 
+
+
 CS_FORCE_INLINE void CSARITHMETIC_API CSARITHMETIC::init()
 {
 }
@@ -4316,12 +4390,14 @@ CS_FORCE_INLINE csBIDIGITS** CSARITHMETIC_API CSARITHMETIC::packDigitPairs(int**
 CS_FORCE_INLINE uchar CSARITHMETIC_API CSARITHMETIC::digitPairIndex(uchar tens, uchar units)
 {
   return (tens-48)*10+units;
+  //return mulTenTable[tens]+units;
 }
 
 CS_FORCE_INLINE uchar CSARITHMETIC_API CSARITHMETIC::digitTripleIndex(int cents, uchar tens, uchar units)
 {
   
   return uchar((cents-48)*100+(tens-48)*10+units);
+  //return mulTenTable[tens]+units;
 }
 
 //unsigned uchar
@@ -4358,7 +4434,20 @@ CS_FORCE_INLINE void CSARITHMETIC_API CSARITHMETIC::printDigitTable(char*opName)
     max = 148;
   }
   cout<<title;
-  
+  /*size_t min = 48;
+  for(size_t j=min; j<max; j++)
+  {
+    for(size_t i=min; i<58; i++)
+    {
+      if(!b)
+      {
+        cout<<tab[j][i].tens<<tab[j][i].units<<"  ";
+      }
+      else
+        cout<<ctab[j][i]<<"  ";;
+    }
+    cout<<"\n\n";
+  }*/
   size_t min = 48;
   cout<<"    ";
   for(size_t i=min; i<58; i++)
@@ -4380,6 +4469,7 @@ CS_FORCE_INLINE void CSARITHMETIC_API CSARITHMETIC::printDigitTable(char*opName)
   }
 
 }
+
 
 
 CS_FORCE_INLINE char* CSARITHMETIC_API CSARITHMETIC::gcd(char*_a, char*_b, size_t aSize, size_t bSize, size_t& gcdSize)
@@ -4453,25 +4543,7 @@ CS_FORCE_INLINE char*CSARITHMETIC_API CSARITHMETIC::gcd(const char*a, const char
   return g;
 }
 
-/**
- * @brief Returns the high part of a split real.
- * @param _a First operand.
- * @param sr Real.
- * @return Resulting real.
- */
-static long csFloorHalf(long mag)
-{
-  return mag >= 0 ? mag / 2 : (mag - 1) / 2;
-}
 
-static long csRealMagnitude(const csReal& a)
-{
-  csLimbs_q n;
-  csLoad_r(a, n);
-  if (n.isZero())
-    return 0;
-  return (long)csDecDigits_r(n) - 1 + a.exponent;
-}
 
 
 CS_FORCE_INLINE void CSARITHMETIC_API CSARITHMETIC::csSortMinR(csReal*& rn, size_t size)
@@ -4513,7 +4585,11 @@ CS_FORCE_INLINE void CSARITHMETIC_API CSARITHMETIC::csSortMin_CoordsByRNumber(cs
       }
     }
   }
-  
+  /*for(size_t j=0; j<size; j++)
+  {
+    cout<<rn[j]<< " ";
+  }
+  cout<<"\n";*/
   tmp.clear();
 }
 CS_FORCE_INLINE void CSARITHMETIC_API CSARITHMETIC::csSortMax_CoordsByRNumber(csFCOORDS*& fc, csReal*& rn, size_t size)
@@ -4622,7 +4698,11 @@ CS_FORCE_INLINE void CSARITHMETIC_API CSARITHMETIC::csPtrFree_q(csRational*& qn,
   }
   free(qn);
 }
+/*csRational::~csRational()
+{
 
+  clear();
+}*/
 
 CS_FORCE_INLINE void csRational::set(const char* _numerator, const char* _denominator, bool _sign)
 {
@@ -4790,6 +4870,7 @@ CS_FORCE_INLINE void csRational::print(const char*title)
 }
 
 CS_FORCE_INLINE void csRational::clear(const source_location loc)
+//void csRational::clear()
 {
   if(numerator)
   {
@@ -4802,6 +4883,7 @@ CS_FORCE_INLINE void csRational::clear(const source_location loc)
     numSize = 0;
     denomSize = 0;
 
+    //std::cout<<"\n(Line "<<loc.line()<<") variable released.\n";
   }
 }
 
@@ -4939,7 +5021,34 @@ CS_FORCE_INLINE csRational& csRational::operator=(long a)
   denominator = csLimbOne_q();
   return *this;
 }
+/*
+void csRational::operator=(double a)
+{
+  if(numerator)
+  {
+    free(numerator);
+    numerator = 0;
+    free(denominator);
+    denominator = 0;
+    numerator = 0;
+  }
+  if(a != 0)
+  sign = a/abs(a);
 
+  numerator = csAlloc<char>(65);
+  numerator[65] = '\0';
+  sprintf(numerator,"%ld", long(a*1e19));
+  numSize = strlen(numerator);
+
+  denominator = csAlloc2(20,'0');
+  denominator[0] = '1';
+  denominator[20] = '\0';
+  denomSize = strlen(denominator);
+
+  size_t gsz;
+  char*g = gcd(numerator,denominator,gsz);
+  char* newNum = divideDecimal(numerator, g, numSize, gsz)
+}*/
 
 
 CS_FORCE_INLINE csRational csRational::operator+(long a)
@@ -5265,10 +5374,10 @@ void csRational::random(size_t nDigits, char digitMin, char digitMax, long expon
   free(digits);
 }
 
-void csRational::random(const csRational& nombreMin, const csRational& nombreMax, char digitMin, char digitMax, long exponent)
+void csRational::random(const csRational& lowerBound, const csRational& upperBound, char digitMin, char digitMax, long exponent)
 {
-  csRational low = nombreMin;
-  csRational high = nombreMax;
+  csRational low = lowerBound;
+  csRational high = upperBound;
   if (high < low) {
     csRational swap = low;
     low = high;
@@ -5740,10 +5849,10 @@ CS_FORCE_INLINE void csReal::random(size_t nDigits, char digitMin, char digitMax
   free(str);
 }
 
-void csReal::random(const csReal& nombreMin, const csReal& nombreMax, char digitMin, char digitMax, long exponent)
+void csReal::random(const csReal& lowerBound, const csReal& upperBound, char digitMin, char digitMax, long exponent)
 {
-  csReal low = nombreMin;
-  csReal high = nombreMax;
+  csReal low = lowerBound;
+  csReal high = upperBound;
   if (high < low) {
     csReal swap = low;
     low = high;
@@ -6135,6 +6244,12 @@ CS_FORCE_INLINE csReal csReal::integer()
   return x;
 }
 
+/**
+ * @brief Scientific exponent, floor(log10) of the absolute value.
+ * @param a Real that is read.
+ * @param exp10 Exponent written on output.
+ * @return False when the value is zero.
+ */
 static bool csSciExpOf(const csReal& a, long long& exp10)
 {
   const uint32_t* p = (const uint32_t*)a.mantissa;
@@ -6159,6 +6274,10 @@ static bool csSciExpOf(const csReal& a, long long& exp10)
   return true;
 }
 
+/**
+ * @brief Converts a real to a machine floating-point value.
+ * Only the leading significant digits are converted. Outside the range, the result is infinite.
+ */
 template<class T>
 static T csRealToFloat(const csReal& a)
 {
@@ -6217,6 +6336,10 @@ static T csRealToFloat(const csReal& a)
   return (T)strtod(buf, 0);
 }
 
+/**
+ * @brief Converts a real to a signed integer, truncating toward zero.
+ * Outside the range, the limit of the type is returned.
+ */
 template<class T>
 static T csRealToSigned(const csReal& a)
 {
@@ -6481,6 +6604,7 @@ CS_FORCE_INLINE void csReal::setIntegerDigit(size_t id, char digit)
       free(mantissa);
       mantissa = newMant;
       mantissa[0] = digit;
+      //exponent -= l;
       mantSize -= l;
       return;
     }
@@ -6503,6 +6627,7 @@ CS_FORCE_INLINE void csReal::setIntegerDigit(size_t id, char digit)
       size_t s = mantSize+1+(long)id-l;
       csReallocString(&mantissa, mantSize, s, '0');
       mantissa[id] = digit;
+      //exponent += l;
       mantSize = s;
 
       return;
@@ -6767,8 +6892,6 @@ CS_FORCE_INLINE csReal csReal::mantissaSection(size_t first, size_t last)
   return rn;
 }
 
-using namespace __mem_man;
-using namespace __ar_man;
 
 
 static void csLoadMagnitude_z(const csInteger& number, csLimbs_q& magnitude)
@@ -7027,21 +7150,6 @@ CS_FORCE_INLINE csRational csInteger::toRational() const
   return result;
 }
 
-CS_FORCE_INLINE char* csInteger::toDecimal() const
-{
-  csLimbs_q magnitude;
-  csLoadMagnitude_z(*this, magnitude);
-  char* text = csLimbsToDec(magnitude.p, magnitude.n);
-  if (!negative || isZero())
-    return text;
-  size_t length = strlen(text);
-  char* signedText = (char*)malloc(length + 2);
-  signedText[0] = '-';
-  memcpy(signedText + 1, text, length + 1);
-  free(text);
-  return signedText;
-}
-
 double csInteger::toDouble() const
 {
   return toRational().toDouble();
@@ -7102,10 +7210,10 @@ void csInteger::random(size_t nDigits, char digitMin, char digitMax, long expone
   free(text);
 }
 
-void csInteger::random(const csInteger& nombreMin, const csInteger& nombreMax, char digitMin, char digitMax, long exponent)
+void csInteger::random(const csInteger& lowerBound, const csInteger& upperBound, char digitMin, char digitMax, long exponent)
 {
-  csInteger low = nombreMin;
-  csInteger high = nombreMax;
+  csInteger low = lowerBound;
+  csInteger high = upperBound;
   if (high < low) {
     csInteger swap = low;
     low = high;
@@ -7115,6 +7223,21 @@ void csInteger::random(const csInteger& nombreMin, const csInteger& nombreMax, c
   csInteger nSteps = (high - low) / step;
   csInteger k = csRandomUpTo(nSteps, (int)digitMin, (int)digitMax);
   *this = low + k * step;
+}
+
+CS_FORCE_INLINE char* csInteger::toDecimal() const
+{
+  csLimbs_q magnitude;
+  csLoadMagnitude_z(*this, magnitude);
+  char* text = csLimbsToDec(magnitude.p, magnitude.n);
+  if (!negative || isZero())
+    return text;
+  size_t length = strlen(text);
+  char* signedText = (char*)malloc(length + 2);
+  signedText[0] = '-';
+  memcpy(signedText + 1, text, length + 1);
+  free(text);
+  return signedText;
 }
 
 CS_FORCE_INLINE void csInteger::print(const char* title) const

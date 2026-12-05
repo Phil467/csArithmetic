@@ -1788,20 +1788,20 @@ Fills the rational with a random value. The value is the drawn digits times ten 
 
 ---
 
-### `void random(const csRational& nombreMin, const csRational& nombreMax, char digitMin=0, char digitMax=9, long exponent=0)`
+### `void random(const csRational& lowerBound, const csRational& upperBound, char digitMin=0, char digitMax=9, long exponent=0)`
 
 ```cpp
-void random(const csRational& nombreMin, const csRational& nombreMax, char digitMin=0, char digitMax=9, long exponent=0);
+void random(const csRational& lowerBound, const csRational& upperBound, char digitMin=0, char digitMax=9, long exponent=0);
 ```
 
 **Description**
 
-Fills the rational with a random value between two bounds. The value lies on the grid `nombreMin + k * 10^exponent`. With digits from 0 to 9, k is uniform.
+Fills the rational with a random value between two bounds. The value lies on the grid `lowerBound + k * 10^exponent`. With digits from 0 to 9, k is uniform.
 
 **Parameters**
 
-- **nombreMin** — Bound.
-- **nombreMax** — Other bound.
+- **lowerBound** — Bound.
+- **upperBound** — Other bound.
 - **digitMin** — Smallest digit of k, from 0 to 9.
 - **digitMax** — Largest digit of k, from 0 to 9.
 - **exponent** — Decimal exponent of the step.
@@ -2163,20 +2163,20 @@ Fills the integer with a random value. The value is the drawn digits times ten t
 
 ---
 
-### `void random(const csInteger& nombreMin, const csInteger& nombreMax, char digitMin=0, char digitMax=9, long exponent=0)`
+### `void random(const csInteger& lowerBound, const csInteger& upperBound, char digitMin=0, char digitMax=9, long exponent=0)`
 
 ```cpp
-void random(const csInteger& nombreMin, const csInteger& nombreMax, char digitMin=0, char digitMax=9, long exponent=0);
+void random(const csInteger& lowerBound, const csInteger& upperBound, char digitMin=0, char digitMax=9, long exponent=0);
 ```
 
 **Description**
 
-Fills the integer with a random value between two bounds. The value lies on the grid `nombreMin + k * 10^exponent`. A negative exponent keeps the step at 1. With digits from 0 to 9, k is uniform.
+Fills the integer with a random value between two bounds. The value lies on the grid `lowerBound + k * 10^exponent`. A negative exponent keeps the step at 1. With digits from 0 to 9, k is uniform.
 
 **Parameters**
 
-- **nombreMin** — Bound.
-- **nombreMax** — Other bound.
+- **lowerBound** — Bound.
+- **upperBound** — Other bound.
 - **digitMin** — Smallest digit of k, from 0 to 9.
 - **digitMax** — Largest digit of k, from 0 to 9.
 - **exponent** — Decimal exponent of the step.
@@ -2710,20 +2710,20 @@ Draws a random value.
 
 ---
 
-### `void random(const csReal& nombreMin, const csReal& nombreMax, char digitMin=0, char digitMax=9, long exponent=0)`
+### `void random(const csReal& lowerBound, const csReal& upperBound, char digitMin=0, char digitMax=9, long exponent=0)`
 
 ```cpp
-void random(const csReal& nombreMin, const csReal& nombreMax, char digitMin=0, char digitMax=9, long exponent=0);
+void random(const csReal& lowerBound, const csReal& upperBound, char digitMin=0, char digitMax=9, long exponent=0);
 ```
 
 **Description**
 
-Fills the real with a random value between two bounds. The value lies on the grid `nombreMin + k * 10^exponent`. With digits from 0 to 9, k is uniform.
+Fills the real with a random value between two bounds. The value lies on the grid `lowerBound + k * 10^exponent`. With digits from 0 to 9, k is uniform.
 
 **Parameters**
 
-- **nombreMin** — Bound.
-- **nombreMax** — Other bound.
+- **lowerBound** — Bound.
+- **upperBound** — Other bound.
 - **digitMin** — Smallest digit of k, from 0 to 9.
 - **digitMax** — Largest digit of k, from 0 to 9.
 - **exponent** — Decimal exponent of the step.
@@ -2969,10 +2969,10 @@ Fills both parts with independent random values. Each part is drawn as a real: s
 
 ---
 
-### `void random(const csComplex& nombreMin, const csComplex& nombreMax, char digitMin=0, char digitMax=9, long exponent=0)`
+### `void random(const csComplex& lowerBound, const csComplex& upperBound, char digitMin=0, char digitMax=9, long exponent=0)`
 
 ```cpp
-void random(const csComplex& nombreMin, const csComplex& nombreMax, char digitMin=0, char digitMax=9, long exponent=0);
+void random(const csComplex& lowerBound, const csComplex& upperBound, char digitMin=0, char digitMax=9, long exponent=0);
 ```
 
 **Description**
@@ -2981,8 +2981,8 @@ Fills both parts with random reals between two bounds. Each part stays between t
 
 **Parameters**
 
-- **nombreMin** — Complex bound.
-- **nombreMax** — Other complex bound.
+- **lowerBound** — Complex bound.
+- **upperBound** — Other complex bound.
 - **digitMin** — Smallest digit of the offset, from 0 to 9.
 - **digitMax** — Largest digit of the offset, from 0 to 9.
 - **exponent** — Decimal exponent of the step.
@@ -3200,10 +3200,10 @@ Fills both parts with independent random rationals. Each part is drawn as a rati
 
 ---
 
-### `void random(const csComplex_q& nombreMin, const csComplex_q& nombreMax, char digitMin=0, char digitMax=9, long exponent=0)`
+### `void random(const csComplex_q& lowerBound, const csComplex_q& upperBound, char digitMin=0, char digitMax=9, long exponent=0)`
 
 ```cpp
-void random(const csComplex_q& nombreMin, const csComplex_q& nombreMax, char digitMin=0, char digitMax=9, long exponent=0);
+void random(const csComplex_q& lowerBound, const csComplex_q& upperBound, char digitMin=0, char digitMax=9, long exponent=0);
 ```
 
 **Description**
@@ -3212,8 +3212,8 @@ Fills both parts with random rationals between two bounds. Each part stays betwe
 
 **Parameters**
 
-- **nombreMin** — Complex bound.
-- **nombreMax** — Other complex bound.
+- **lowerBound** — Complex bound.
+- **upperBound** — Other complex bound.
 - **digitMin** — Smallest digit of the offset, from 0 to 9.
 - **digitMax** — Largest digit of the offset, from 0 to 9.
 - **exponent** — Decimal exponent of the step.

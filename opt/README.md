@@ -52,7 +52,7 @@ Edition 13 also ships compiled static libraries in `csArithmeticOpt-13/build/`: 
 
 Personal experiments on roots are not part of this publication. The arithmetic, the rational and real types, and the complex numbers of edition 13 remain.
 
-The complex modulus still needs a square root. It uses a short Newton iteration written with the real operators.
+The complex modulus is an integer square root. The known bits double at each step, and each step divides only a slice of the number.
 
 ## Using edition 13
 
