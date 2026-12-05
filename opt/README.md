@@ -85,7 +85,9 @@ The API reference is [docs/csArithmeticOpt_API.md](docs/csArithmeticOpt_API.md).
 
 ## License
 
-GNU GPL v3, the same license as csArithmetic. Copyright Philippe Levang Azeufack.
+MIT, the same license as csArithmetic. Copyright Philippe Levang Azeufack.
+
+A program that uses the library may stay closed. The obligation is to keep this copyright notice and the MIT text with the library.
 
 ## À propos
 

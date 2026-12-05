@@ -359,6 +359,8 @@
   csLimbs_q left, right, quot, rem;
   csLoad_r(*this, left);
   csLoad_r(_a, right);
+  if (right.isZero())
+    csRaiseDivisionByZero();
   long mag = (long)csDecDigits_r(right) + _a.exponent - ((long)csDecDigits_r(left) + exponent);
   if (mag > precSize) {
     rn.set("0", 0, 0);

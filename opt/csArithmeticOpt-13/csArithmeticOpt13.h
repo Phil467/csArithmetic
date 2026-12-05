@@ -30,6 +30,7 @@
 #include <cstdint>
 #include <cstring>
 #include <cstdlib>
+#include <stdexcept>
 #include <vector>
 
 namespace __mem_man
@@ -444,15 +445,43 @@ CS_INLINE static char* csLimbsToDec(const void* raw, size_t n)
  */
   char* formatReal(const csReal& a);
 /**
- * @brief Sets the precision used for reals.
+ * @brief Sets the precision used for reals on the calling thread.
+ * Another thread keeps its own precision. Each thread starts at 20 digits.
  * @param precision Requested precision, in digits.
  */
   void setRealPrecision(int precision);
 /**
- * @brief Returns the precision used for reals.
+ * @brief Returns the precision used for reals on the calling thread.
  * @return Computed value.
  */
   int realPrecision();
+
+/**
+ * @brief Reports an operation that has no numeric result.
+ * Division by zero and a real value outside the domain of a function raise it.
+ * A successful operation does not construct this object.
+ */
+  class csError : public std::runtime_error
+  {
+  public:
+    enum Kind { divisionByZero, domain };
+    explicit csError(Kind kind)
+      : std::runtime_error(kind == divisionByZero ? "division by zero" : "domain error")
+      , kind_(kind)
+    {}
+    Kind kind() const noexcept { return kind_; }
+  private:
+    Kind kind_;
+  };
+
+/**
+ * @brief Raises division by zero. The call is outside the successful path.
+ */
+  [[noreturn]] CSARITHMETIC_API __attribute__((cold)) void csRaiseDivisionByZero();
+/**
+ * @brief Raises a domain error. The call is outside the successful path.
+ */
+  [[noreturn]] CSARITHMETIC_API __attribute__((cold)) void csRaiseDomainError();
 
 
   struct csRaw_q {};
@@ -2063,11 +2092,7 @@ enum { csIntegerStackLimbs = 32 };
       csReal c = other.real;
       csReal d = other.imag;
       if (c.isZero() && d.isZero())
-      {
-        real = (long)0;
-        imag = (long)0;
-        return *this;
-      }
+        csRaiseDivisionByZero();
       csReal a = real;
       csReal b = imag;
       csReal den = c * c + d * d;
@@ -2095,11 +2120,7 @@ enum { csIntegerStackLimbs = 32 };
     {
       csReal den = other;
       if (den.isZero())
-      {
-        real = (long)0;
-        imag = (long)0;
-        return *this;
-      }
+        csRaiseDivisionByZero();
       real = real / den;
       imag = imag / den;
       return *this;
@@ -2473,11 +2494,7 @@ enum { csIntegerStackLimbs = 32 };
       csRational c = other.real;
       csRational d = other.imag;
       if (c.isZero() && d.isZero())
-      {
-        real = (long)0;
-        imag = (long)0;
-        return *this;
-      }
+        csRaiseDivisionByZero();
       csRational a = real;
       csRational b = imag;
       csRational den = c * c + d * d;
@@ -2505,11 +2522,7 @@ enum { csIntegerStackLimbs = 32 };
     {
       csRational den = other;
       if (den.isZero())
-      {
-        real = (long)0;
-        imag = (long)0;
-        return *this;
-      }
+        csRaiseDivisionByZero();
       real = real / den;
       imag = imag / den;
       return *this;
@@ -3306,7 +3319,7 @@ enum { csIntegerStackLimbs = 32 };
   inline csInteger csIntegerSquareRoot(const csInteger& number)
   {
     if (number.isNegative())
-      return csInteger(0LL);
+      csRaiseDomainError();
     size_t bits = number.bitCount();
     if (bits <= 1)
       return number;
@@ -3363,7 +3376,9 @@ enum { csIntegerStackLimbs = 32 };
    */
   inline csInteger csIntegerNthRoot(const csInteger& number, long n)
   {
-    if (n < 2 || number.isNegative() || number.isZero())
+    if (number.isNegative())
+      csRaiseDomainError();
+    if (n < 2 || number.isZero())
       return csInteger(0LL);
     if (n == 2)
       return csIntegerSquareRoot(number);
@@ -3470,11 +3485,13 @@ enum { csIntegerStackLimbs = 32 };
    * @param value Non-negative real.
    * @param n Order, at least 2.
    * @param decimalPlaces Digits kept after the decimal point. Guard digits are computed, then kept in the exponent.
-   * @return Root, or zero when @p value is negative, zero, or too small for the requested places.
+   * @return Root. A negative value raises csError. Zero, or a value too small for the requested places, yields zero.
    */
   inline csReal csRealRoot(csReal value, long n, int decimalPlaces)
   {
-    if (n < 2 || value.isZero() || value.isNegative())
+    if (value.isNegative())
+      csRaiseDomainError();
+    if (n < 2 || value.isZero())
       return csReal(0L);
     if (decimalPlaces < 0)
       decimalPlaces = 0;
@@ -3570,13 +3587,15 @@ enum { csIntegerStackLimbs = 32 };
 
 /**
  * @brief Square root of a non-negative real, by the integer Newton iteration.
- * @param value Non-negative real. A negative value yields zero.
+ * @param value Non-negative real. A negative value raises csError.
  * @return Square root at the working precision.
  */
   inline csReal csHypot(csReal value)
   {
-    if (value.isZero() || value.isNegative())
+    if (value.isZero())
       return csReal((long)0);
+    if (value.isNegative())
+      csRaiseDomainError();
     int precision = (int)value.precision;
     int global = realPrecision();
     if (global > precision)

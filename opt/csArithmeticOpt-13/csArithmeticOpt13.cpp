@@ -280,7 +280,7 @@ CS_INLINE void csSubAbs_q(const uint32_t* a, size_t na, const uint32_t* b, size_
 }
 
 static int csKaraCutoff_q = 32;
-static int csKaraOverflow_q = 0;
+static thread_local int csKaraOverflow_q = 0;
 
 struct csArena_q {
   uint32_t* p;
@@ -1066,8 +1066,8 @@ CS_INLINE void csDivModKnuth_q(const uint32_t* u0, size_t un, const uint32_t* v0
 }
 
 static int csDivCutoff_q = 48;
-static int csDivOverflow_q = 0;
-static int csDivFallback_q = 0;
+static thread_local int csDivOverflow_q = 0;
+static thread_local int csDivFallback_q = 0;
 
 /**
  * @brief Compares an integer with another shifted by limbs.
@@ -4630,7 +4630,7 @@ using namespace __mem_man;
 using namespace __ar_man;
 using namespace CSARITHMETIC;
 
-extern int RPRECISION;
+extern thread_local int RPRECISION;
 
 CS_FORCE_INLINE csRational::csRational(const char* _numerator, const char* _denominator, bool _sign)
 {
@@ -4968,7 +4968,8 @@ CS_FORCE_INLINE csRational csRational::operator*(const csRational& a)
 
 CS_FORCE_INLINE csRational csRational::operator/(const csRational& a)
 {
-  
+  if (csRawZero_q(a.numerator, a.numSize))
+    csRaiseDivisionByZero();
   csRational qn(csRaw_q{});
   csLimbs_q num, den;
   csMul_q(csPtr_q(numerator), numSize, csPtr_q(a.denominator), a.denomSize, num);
@@ -5131,7 +5132,8 @@ CS_FORCE_INLINE csRational csRational::operator*(long a)
 
 CS_FORCE_INLINE csRational csRational::operator/(long a)
 {
-  
+  if (a == 0)
+    csRaiseDivisionByZero();
   csRational qn(csRaw_q{});
   csLimbs_q mag, den;
   mag.setU64(csAbsLong_q(a));
@@ -5524,7 +5526,17 @@ using namespace __mem_man;
 using namespace __ar_man;
 using namespace CSARITHMETIC;
 
-int RPRECISION = 20;
+thread_local int RPRECISION = 20;
+
+[[noreturn]] void CSARITHMETIC::csRaiseDivisionByZero()
+{
+  throw csError(csError::divisionByZero);
+}
+
+[[noreturn]] void CSARITHMETIC::csRaiseDomainError()
+{
+  throw csError(csError::domain);
+}
 
 CS_FORCE_INLINE void CSARITHMETIC_API CSARITHMETIC::setRealPrecision(int precision)
 {
@@ -6418,6 +6430,8 @@ CS_FORCE_INLINE csReal csReal::operator/(const csReal& _a)
   csLimbs_q left, right, quot, rem;
   csLoad_r(*this, left);
   csLoad_r(_a, right);
+  if (right.isZero())
+    csRaiseDivisionByZero();
   long mag = (long)csDecDigits_r(right) + _a.exponent - ((long)csDecDigits_r(left) + exponent);
   if (mag > precSize) {
     rn.set("0", 0, 0);
@@ -7052,10 +7066,7 @@ CS_FORCE_INLINE csInteger csInteger::quotientAndRemainder(const csInteger& divis
 {
   csInteger quotient;
   if (divisor.isZero())
-  {
-    remainder.clear();
-    return quotient;
-  }
+    csRaiseDivisionByZero();
   if (!extended && count == 0 && !divisor.extended && divisor.count == 0)
   {
     uint64_t quot = divisor.value ? value / divisor.value : 0;

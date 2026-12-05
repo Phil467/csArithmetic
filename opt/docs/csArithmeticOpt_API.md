@@ -1354,7 +1354,7 @@ void setRealPrecision(int precision);
 
 **Description**
 
-Sets the precision used for reals.
+Sets the precision used for reals on the calling thread. Another thread keeps its own precision.
 
 **Parameters**
 
@@ -1370,7 +1370,7 @@ int realPrecision();
 
 **Description**
 
-Returns the precision used for reals.
+Returns the precision used for reals on the calling thread.
 
 **Returns**
 

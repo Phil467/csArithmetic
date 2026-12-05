@@ -4,7 +4,7 @@ Takes version 12. The algorithms for integers, rationals and reals do not change
 
 ## Complex
 
-`csComplex` is a number a + bi. Both parts are `csReal` values, reached through `real` and `imag`. The operations `+`, `-`, `*`, `/` exist as an expression and as the in-place forms `+=`, `-=`, `*=`, `/=`, including with a real, an integer or a double. `conjugate` returns a - bi, `norm` the squared modulus, `abs` the modulus, `power` an integer power, `reciprocal` the inverse. `0^0` is 1. Division by zero yields zero.
+`csComplex` is a number a + bi. Both parts are `csReal` values, reached through `real` and `imag`. The operations `+`, `-`, `*`, `/` exist as an expression and as the in-place forms `+=`, `-=`, `*=`, `/=`, including with a real, an integer or a double. `conjugate` returns a - bi, `norm` the squared modulus, `abs` the modulus, `power` an integer power, `reciprocal` the inverse. `0^0` is 1. Division by zero raises `csError`. An even root of a negative and a logarithm of a non-positive real do the same. `setRealPrecision` applies to the calling thread only.
 
 The sign is not carried by the complex number. It is read on each part, with `negativeSign` and `isNegative`.
 

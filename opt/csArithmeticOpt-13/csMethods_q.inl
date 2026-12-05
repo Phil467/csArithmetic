@@ -211,7 +211,8 @@
 @@END@@
 @@SIG@@csRational csRational::operator/(csRational a)
 @@BODY@@
-
+  if (csRawZero_q(a.numerator, a.numSize))
+    csRaiseDivisionByZero();
   csRational qn(csRaw_q{});
   csLimbs_q num, den;
   csMul_q(csPtr_q(numerator), numSize, csPtr_q(a.denominator), a.denomSize, num);
@@ -340,7 +341,8 @@
 @@END@@
 @@SIG@@csRational csRational::operator/(long a)
 @@BODY@@
-
+  if (a == 0)
+    csRaiseDivisionByZero();
   csRational qn(csRaw_q{});
   csLimbs_q mag, den;
   mag.setU64(csAbsLong_q(a));
