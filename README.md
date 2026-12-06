@@ -2,7 +2,15 @@
 
 [![build](https://github.com/Phil467/csArithmetic/actions/workflows/build.yml/badge.svg)](https://github.com/Phil467/csArithmetic/actions/workflows/build.yml)
 
-Exact integers, rationals, reals and complex numbers, written as a formula.
+Exact integers, rationals, reals and complex numbers with arbitrary precision in C++.
+
+Large numbers stay manageable when the program still reads as the mathematics. You write a formula, and the library evaluates it for an integer, a rational, a real or a complex number whose size follows the problem, from a few digits to a million. The operators on the page are the ones you would use for an ordinary value.
+
+This is a practical tool for fundamental mathematics and for optimization. Two methods for the same problem can be written next to each other, each in the form of the method. You compare them on values as wide as the question requires, and the source stays readable when you return to it. The trial is about which method works, and the width of the arithmetic follows the trial.
+
+The same library runs on a desktop and on a phone. With an editor such as [Cxxdroid](opt/csArithmeticOpt-15/build/android/CXXDROID.md), the Android archive and the headers are enough to compile a trial on the device.
+
+A number in a chosen shape is direct to create and to inspect. A decimal text is a constructor. `csPow10` builds a power of ten. `random` fills an integer, a rational, a real or a complex value with a given number of digits, a range of digits, a sign and an exponent, or draws a value between two bounds. A real can repeat its mantissa, a section of that mantissa, or a slice of it, which writes a periodic expansion in the constructor. `print` shows the digits, and `printScientific` shows the value with an exponent.
 
 ```cpp
 a = (b * c + d) / e - f;
@@ -10,7 +18,7 @@ a = (b * c + d) / e - f;
 
 The same line works for `csInteger`, `csRational`, `csReal` and `csComplex`. Under the operators sit Karatsuba, Toom-3, a Fourier product, recursive division, and Newton division for very large quotients. The Fourier product tries a floating-point transform, checks that every coefficient rounded to an integer, and otherwise uses the modular transform. Calling code does not choose the algorithm.
 
-The edition to use is [opt/csArithmeticOpt-15](opt/csArithmeticOpt-15). [Edition 13](opt/csArithmeticOpt-13) stays beside it, with the same public types and the modular Fourier product. An integer, a rational, a real, a complex and a rational complex convert to one another. Elementary functions on all of them are in [csMath](https://github.com/Phil467/csMath), which builds against edition 15.
+The edition to use is [opt/csArithmeticOpt-15](opt/csArithmeticOpt-15). Earlier editions, including edition 13, keep their original names in [opt/previous](opt/previous). An integer, a rational, a real, a complex and a rational complex convert to one another. Elementary functions on all of them are in [csMath](https://github.com/Phil467/csMath), which builds against edition 15.
 
 ## Example
 
@@ -69,9 +77,8 @@ ar rcs libcsArithmeticOpt15.a csArithmeticOpt15.o
 | Path | What it is |
 |---|---|
 | [opt/csArithmeticOpt-15](opt/csArithmeticOpt-15) | Current edition: headers, source, Linux, Windows and Android libraries |
-| [opt/csArithmeticOpt-13](opt/csArithmeticOpt-13) | Same public types, modular Fourier product, its own prebuilt libraries |
 | [opt/docs/csArithmeticOpt_API.md](opt/docs/csArithmeticOpt_API.md) | API reference |
-| [opt/previous](opt/previous) | Earlier editions, kept under their original names |
+| [opt/previous](opt/previous) | Earlier editions, including edition 13, kept under their original names |
 | [examples/formula.cpp](examples/formula.cpp) | The example above |
 | [examples/isqrt_million.cpp](examples/isqrt_million.cpp) | Floor square root of a million-digit integer |
 | [CMakeLists.txt](CMakeLists.txt) | Static library and the two examples |
@@ -87,4 +94,12 @@ A program that uses the library may stay closed. Keep this copyright notice and 
 
 ## À propos
 
-L’édition à utiliser est [opt/csArithmeticOpt-15](opt/csArithmeticOpt-15). L’édition 13 reste à côté, avec les mêmes types publics. Les éditions plus anciennes sont dans [opt/previous](opt/previous). La version d’origine, pédagogique, est dans [base](base).
+csArithmetic calcule sur des entiers, des rationnels, des réels et des complexes de précision arbitraire, avec la formule écrite telle quelle. La taille du nombre suit le problème, de quelques chiffres à un million, et les opérateurs restent ceux d’un calcul ordinaire.
+
+Elle sert la recherche en mathématiques et en optimisation. Deux méthodes de résolution se comparent côte à côte, sur des valeurs aussi larges que la question l’exige, dans un code qui se relit. L’essai porte sur la méthode, et la largeur du calcul suit l’essai.
+
+La bibliothèque se compile sur un ordinateur et sur un téléphone, avec un éditeur tel que [Cxxdroid](opt/csArithmeticOpt-15/build/android/CXXDROID.md).
+
+Un nombre d’une forme précise se construit directement. Un texte décimal est un constructeur. `csPow10` fabrique une puissance de dix. `random` tire un entier, un rationnel, un réel ou un complexe avec un nombre de chiffres, une plage de chiffres, un signe et un exposant, ou une valeur entre deux bornes. Un réel peut répéter sa mantisse, une section ou une tranche, ce qui écrit un développement périodique. `print` et `printScientific` affichent le résultat.
+
+L’édition à utiliser est [opt/csArithmeticOpt-15](opt/csArithmeticOpt-15). Les éditions antérieures, dont l’édition 13, sont dans [opt/previous](opt/previous). La version d’origine, pédagogique, est dans [base](base). Les fonctions élémentaires sont dans [csMath](https://github.com/Phil467/csMath).

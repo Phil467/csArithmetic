@@ -1,6 +1,6 @@
 # csArithmeticOpt
 
-Optimized editions of [csArithmetic](https://github.com/Phil467/csArithmetic). The library does exact and high-precision arithmetic that you write the way you write a formula.
+Optimized editions of [csArithmetic](https://github.com/Phil467/csArithmetic). Exact integers, rationals, reals and complex numbers with arbitrary precision, written as the formula you mean. The size of a value follows the problem, and the same sources compile on a desktop and on a phone with an editor such as Cxxdroid.
 
 ## A calculation you can read
 
@@ -26,12 +26,12 @@ Clarity here is not a lack of structure. It means the structure you see is the s
 
 ## Editions
 
-The edition to use is [csArithmeticOpt-15](csArithmeticOpt-15), next to this file. Edition 13 stays beside it. Older editions keep their original names in [previous](previous). GitHub lists folders alphabetically, so those names are not a chronology. This table is.
+The edition to use is [csArithmeticOpt-15](csArithmeticOpt-15), next to this file. Earlier editions, including edition 13, keep their original names in [previous](previous). GitHub lists folders alphabetically, so those names are not a chronology. This table is.
 
 | Folder | What changes |
 |---|---|
-| [csArithmeticOpt-15](csArithmeticOpt-15) | Floating-point Fourier product above 1 024 limbs, checked against an integer and otherwise computed by the modular transform. AVX2 and FMA butterflies when the compiler enables them. Same public types as edition 13 |
-| [csArithmeticOpt-13](csArithmeticOpt-13) | `csComplex` and `csComplex_q`, modular Fourier product, prebuilt libraries |
+| [csArithmeticOpt-15](csArithmeticOpt-15) | Floating-point Fourier product above 1 024 limbs, checked against an integer and otherwise computed by the modular transform. AVX2 and FMA butterflies when the compiler enables them. Casts between the numeric types |
+| [previous/csArithmeticOpt-13](previous/csArithmeticOpt-13) | `csComplex` and `csComplex_q`, modular Fourier product, prebuilt libraries |
 | [previous/csArithmeticOpt-12](previous/csArithmeticOpt-12) | `csInteger` |
 | [previous/csArithmeticOpt-11](previous/csArithmeticOpt-11) | Names: `csRational`, `csReal` |
 | [previous/csArithmeticOpt-10](previous/csArithmeticOpt-10) | Modular Fourier multiplication, Newton division at large sizes |
@@ -43,11 +43,11 @@ The edition to use is [csArithmeticOpt-15](csArithmeticOpt-15), next to this fil
 | [previous/csArithmeticOpt-4](previous/csArithmeticOpt-4) … [previous/csArithmeticOpt-2](previous/csArithmeticOpt-2) | Tables, stack temporaries, pointer walks |
 | [previous/csArithmeticOpt](previous/csArithmeticOpt) | Forced inlining of the digit operations, still in base 10 |
 
-Each folder has a `VERSION.md` describing what that edition changes. For new work, use edition 15. Edition 13 stays so a result can be tied to the code that produced it, and so do the earlier editions.
+Each folder has a `VERSION.md` describing what that edition changes. For new work, use edition 15. Edition 13 and the earlier editions stay so a result can be tied to the code that produced it.
 
 A later edition is added under its own name. The folders already in `previous` keep their names.
 
-Edition 15 ships compiled static libraries in `csArithmeticOpt-15/build/`: Linux x86_64, Windows (MinGW, UCRT64) and Android arm64, for [Cxxdroid](csArithmeticOpt-15/build/android/CXXDROID.md). Edition 13 keeps its own archives in `csArithmeticOpt-13/build/`.
+Edition 15 ships compiled static libraries in `csArithmeticOpt-15/build/`: Linux x86_64, Windows (MinGW, UCRT64) and Android arm64, for [Cxxdroid](csArithmeticOpt-15/build/android/CXXDROID.md). Edition 13 keeps its own archives in `previous/csArithmeticOpt-13/build/`.
 
 ## Not in these editions
 
@@ -98,4 +98,4 @@ csArithmeticOpt reprend csArithmetic en gardant la formule visible. Là où d'au
 a = (b * c + d) / e - f;
 ```
 
-pour un entier, un rationnel, un réel ou un complexe. Karatsuba, Toom-3, la transformée de Fourier et la division de Newton sont sous les opérateurs. Le détail de chaque édition est dans son `VERSION.md`. L'édition à utiliser est [csArithmeticOpt-15](csArithmeticOpt-15). L'édition 13 reste à côté. Les éditions précédentes sont dans [previous](previous), sous leur nom d'origine.
+pour un entier, un rationnel, un réel ou un complexe. Karatsuba, Toom-3, la transformée de Fourier et la division de Newton sont sous les opérateurs. Le détail de chaque édition est dans son `VERSION.md`. L'édition à utiliser est [csArithmeticOpt-15](csArithmeticOpt-15). Les éditions précédentes, dont l'édition 13, sont dans [previous](previous), sous leur nom d'origine.
