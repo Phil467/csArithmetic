@@ -6,6 +6,8 @@ Above 1 024 limbs, the limb product tries a floating-point Fourier transform bef
 
 Quotients whose divisor and length are both at least 100 000 limbs use Newton division. Below that, recursive division stays in place, and its products use this Fourier transform once they pass 1 024 limbs.
 
+An integer, a rational, a real, a complex and a rational complex convert to one another. The conversion stays on the limbs. A cast toward an integer drops the fraction toward zero.
+
 # Version 13
 
 Reprend la version 12. Les algorithmes des entiers, des rationnels et des réels ne changent pas.

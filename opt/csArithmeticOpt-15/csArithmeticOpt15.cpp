@@ -2294,41 +2294,6 @@ CS_FORCE_INLINE static void csRemainZero(char*& remain, size_t& remSize) {
   remSize = 1;
 }
 
-/**
- * @brief Runs one step of the greatest common divisor.
- * @param a First operand.
- * @param b Second operand.
- * @param remain Receives the remainder of the division.
- * @param aSize Number of digits of the first text.
- * @param bSize Number of digits of the second text.
- * @param remSize Parameter @p remSize.
- * @param ia Parameter @p ia.
- * @param ib Parameter @p ib.
- * @param ir Parameter @p ir.
- * @param cap Parameter @p cap.
- */
-CS_FORCE_INLINE static void csGcdModStep(char*& a, char*& b, char*& remain,
-                        size_t& aSize, size_t& bSize, size_t& remSize,
-                        csScratch buf[3], int& ia, int& ib, int& ir, size_t cap) {
-  remain = buf[ir].p;
-  remSize = cap;
-  CSARITHMETIC::remainderDecimal(a, b, remain, aSize, bSize, remSize);
-  if (remain != buf[ir].p) {
-    buf[ir].p = remain;
-    buf[ir].heap = true;
-  }
-  int dead = ia;
-  ia = ib;
-  a = b;
-  aSize = bSize;
-  ib = ir;
-  b = remain;
-  bSize = remSize;
-  ir = dead;
-}
-
-
-
 namespace {
 struct AddStorage {
   csBIDIGITS v[58][58];
@@ -4474,157 +4439,6 @@ CS_FORCE_INLINE void CSARITHMETIC_API CSARITHMETIC::printDigitTable(char*opName)
 
 }
 
-
-
-CS_FORCE_INLINE char* CSARITHMETIC_API CSARITHMETIC::gcd(char*_a, char*_b, size_t aSize, size_t bSize, size_t& gcdSize)
-{
-  if ((aSize == 1 && _a[0] == '1') || (bSize == 1 && _b[0] == '1'))
-  {
-    gcdSize = 1;
-    char* one = csAlloc<char>(2);
-    one[0] = '1';
-    one[1] = '\0';
-    return one;
-  }
-
-  size_t cap = aSize > bSize ? aSize : bSize;
-  if (cap < 1)
-    cap = 1;
-  csScratch buf[3];
-  buf[0].alloc(cap, '0');
-  buf[1].alloc(cap, '0');
-  buf[2].alloc(cap, '0');
-  char* a = buf[0].p;
-  char* b = buf[1].p;
-  int ia = 0, ib = 1, ir = 2;
-  for (size_t i = 0; i < aSize; ++i)
-    a[i] = _a[i];
-  a[aSize] = '\0';
-  for (size_t i = 0; i < bSize; ++i)
-    b[i] = _b[i];
-  b[bSize] = '\0';
-
-  char* remain = b;
-  size_t remSize = bSize;
-  do
-  {
-    csGcdModStep(a, b, remain, aSize, bSize, remSize, buf, ia, ib, ir, cap);
-  } while (remSize > 1);
-
-  while (!(remain[0] == '0' || remain[0] == '1'))
-  {
-    csGcdModStep(a, b, remain, aSize, bSize, remSize, buf, ia, ib, ir, cap);
-  }
-
-  char* srcDigits = (remain[0] == '1') ? b : a;
-  size_t srcSize = (remain[0] == '1') ? bSize : aSize;
-  removeFrontZeros(srcDigits, srcSize);
-  gcdSize = srcSize;
-  char* out = csAlloc<char>(srcSize + 1);
-  for (size_t i = 0; i < srcSize; ++i)
-    out[i] = srcDigits[i];
-  out[srcSize] = '\0';
-  return out;
-}
-
-CS_FORCE_INLINE char*CSARITHMETIC_API CSARITHMETIC::gcd(char*a, char*b,size_t& gcdSize)
-{
-  size_t aSize = strlen(a);
-  size_t bSize = strlen(b);
-  char* res = gcd(a,b,aSize,bSize,gcdSize);
-  return res;
-}
-
-CS_FORCE_INLINE char*CSARITHMETIC_API CSARITHMETIC::gcd(const char*a, const char*b,size_t& gcdSize)
-{
-  size_t aSize = strlen(a);
-  size_t bSize = strlen(b);
-  char* _a = newString(a, aSize);
-  char* _b = newString(b, bSize);
-  char * g = gcd(_a,_b,aSize,bSize,gcdSize);
-  free(_a);
-  free(_b);
-  return g;
-}
-
-
-
-
-CS_FORCE_INLINE void CSARITHMETIC_API CSARITHMETIC::csSortMinR(csReal*& rn, size_t size)
-{
-  size_t s1 = size-1;
-  csReal tmp;
-  for(size_t j=0; j<size; j++)
-  {
-    for(size_t i=j+1; i<s1; i++)
-    {
-      if(rn[j] < rn[i])
-      {
-        tmp.copy(rn[j]);
-        rn[j].copy(rn[i]);
-        rn[i].copy(tmp);
-      }
-    }
-  }
-}
-
-CS_FORCE_INLINE void CSARITHMETIC_API CSARITHMETIC::csSortMin_CoordsByRNumber(csFCOORDS*& fc, csReal*& rn, size_t size)
-{
-  size_t s1 = size-1;
-  csReal tmp;
-  csFCOORDS tfc;
-  for(size_t j=0; j<s1; j++)
-  {
-    for(size_t i=j+1; i<size; i++)
-    {
-      if(rn[j] > rn[i])
-      {
-        tmp.copy(rn[j]);
-        rn[j].copy(rn[i]);
-        rn[i].copy(tmp);
-
-        tfc = fc[j];
-        fc[j] = fc[i];
-        fc[i] = tfc;
-      }
-    }
-  }
-  /*for(size_t j=0; j<size; j++)
-  {
-    cout<<rn[j]<< " ";
-  }
-  cout<<"\n";*/
-  tmp.clear();
-}
-CS_FORCE_INLINE void CSARITHMETIC_API CSARITHMETIC::csSortMax_CoordsByRNumber(csFCOORDS*& fc, csReal*& rn, size_t size)
-{
-  size_t s1 = size-1;
-  csReal tmp;
-  csFCOORDS tfc;
-  for(size_t j=0; j<s1; j++)
-  {
-    for(size_t i=j+1; i<size; i++)
-    {
-      if(rn[j] < rn[i])
-      {
-        tmp.copy(rn[j]);
-        rn[j].copy(rn[i]);
-        rn[i].copy(tmp);
-
-        tfc = fc[j];
-        fc[j] = fc[i];
-        fc[i] = tfc;
-      }
-    }
-  }
-  for(size_t j=0; j<size; j++)
-  {
-    cout<<rn[j]<< " ";
-  }
-  cout<<"\n";
-  tmp.clear();
-}
-
 /* ---- src/csRational.cpp ---- */
 #include <cstddef>
 #include <cstdio>
@@ -5432,41 +5246,26 @@ CS_FORCE_INLINE char* csRational::decimalExpansion()
 /**
  * @brief Real number as a mantissa and an exponent.
  */
-CS_FORCE_INLINE csRational::operator csReal()
+CS_FORCE_INLINE csRational::operator csReal() const
 {
-  char* ns = csLimbsToDec(numerator, numSize);
-  char* ds = csLimbsToDec(denominator, denomSize);
-  size_t nlen = strlen(ns);
-  size_t dlen = strlen(ds);
-  size_t aSize = nlen + RPRECISION;
-  char* a = csAlloc<char>(aSize + 1);
-  a[aSize] = '\0';
-  for (size_t i = 0; i < nlen; i++)
-    a[i] = ns[i];
-  for (size_t i = nlen; i < aSize; i++)
-    a[i] = '0';
-  int rs = (int)nlen - (int)dlen + 1;
-  size_t resSize = (rs > 1) ? (size_t)rs : 1;
-  char* result = csAllocCharPtr(resSize, '0');
-  result[resSize] = '\0';
-  size_t bSize = dlen;
-  const char* status = divideDecimal(a, ds, result, aSize, bSize, resSize);
-  free(ns);
-  if (status) {
-    
-    csReal rn("0");
-    free(result);
-    free(a);
-    free(ds);
-    return rn;
-  }
-  removeFrontZeros(result, resSize);
-  
-  csReal rn(result, -RPRECISION, sign);
-  free(result);
-  free(a);
-  free(ds);
-  return rn;
+  const uint32_t* numDigits = numerator ? (const uint32_t*)numerator : 0;
+  const uint32_t* denDigits = denominator ? (const uint32_t*)denominator : 0;
+  csInteger num;
+  csInteger den;
+  if (numDigits && numSize)
+    csStoreRaw_z(num, numDigits, numSize, false);
+  if (denDigits && denomSize)
+    csStoreRaw_z(den, denDigits, denomSize, false);
+  if (num.isZero() || den.isZero())
+    return csReal(0L);
+  int prec = RPRECISION;
+  if (prec < 1)
+    prec = 1;
+  csInteger quot = (num * csPow10((size_t)prec)) / den;
+  csReal out = csRealFromInteger(quot, -prec);
+  if (negativeSign() && !quot.isZero())
+    out.sign = CS_NEGATIVE_NUMBER;
+  return out;
 }
 
 
@@ -6678,29 +6477,23 @@ CS_FORCE_INLINE void csReal::setIntegerDigit(size_t id, char digit)
 /**
  * @brief Exact rational, numerator and denominator in limbs.
  */
-CS_FORCE_INLINE csReal::operator csRational()
+static void csLoadMagnitude_z(const csInteger& number, csLimbs_q& magnitude);
+
+CS_FORCE_INLINE csReal::operator csRational() const
 {
-  char* digs = csExportDigits_r(*this);
-  size_t n = strlen(digs);
-  csRational qn;
-  if (exponent >= 0) {
-    char* num = (char*)malloc(n + (size_t)exponent + 1);
-    memcpy(num, digs, n);
-    memset(num + n, '0', (size_t)exponent);
-    num[n + (size_t)exponent] = 0;
-    qn.set(num, "1", sign);
-    free(num);
-  } else {
-    size_t z = (size_t)(-exponent);
-    char* den = (char*)malloc(z + 2);
-    den[0] = '1';
-    memset(den + 1, '0', z);
-    den[z + 1] = 0;
-    qn.set(digs, den, sign);
-    free(den);
+  csInteger mag = csMantissaInteger(*this);
+  if (exponent > 0)
+    mag = mag * csPow10((size_t)exponent);
+  csRational out = mag.toRational();
+  if (exponent < 0) {
+    csLimbs_q den;
+    csLoadMagnitude_z(csPow10((size_t)(-exponent)), den);
+    free(out.denominator);
+    out.denominator = den.leak();
+    out.denomSize = den.n ? den.n : 1;
   }
-  free(digs);
-  return qn;
+  out.sign = (negativeSign() && !mag.isZero()) ? CS_NEGATIVE_NUMBER : CS_POSITIVE_NUMBER;
+  return out;
 }
 
 CS_FORCE_INLINE char* CSARITHMETIC_API CSARITHMETIC::formatReal(const csReal& a) // a corriger car augmente une case vide a la fin de res, ajoutant sa taille reelle

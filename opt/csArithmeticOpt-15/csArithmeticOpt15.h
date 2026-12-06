@@ -366,11 +366,6 @@ typedef struct
   uchar tens, units;
 }csBIDIGITS;
 
-typedef struct csFCOORDS
-{
-  long i, j;
-};
-
 namespace CSARITHMETIC
 {
 
@@ -479,6 +474,11 @@ CS_INLINE static char* csLimbsToDec(const void* raw, size_t n)
 
   struct csRaw_q {};
 
+  struct csInteger;
+  struct csReal;
+  struct csComplex;
+  struct csComplex_q;
+
   struct CSARITHMETIC_API csRational
   {
     char* numerator=0;
@@ -502,6 +502,9 @@ CS_INLINE static char* csLimbsToDec(const void* raw, size_t n)
     csRational(csRaw_q);
     csRational(const csRational& a);
     csRational(csRational&& a) noexcept;
+    csRational(const csInteger& number);
+    csRational(const csComplex& number);
+    csRational(const csComplex_q& number);
 /**
  * @brief Initializes the object or the library tables.
  */
@@ -588,7 +591,7 @@ CS_INLINE static char* csLimbsToDec(const void* raw, size_t n)
 /**
  * @brief Real number as a mantissa and an exponent.
  */
-    operator csReal();
+    operator csReal() const;
     friend CSARITHMETIC_API std::ostream& operator<<(std::ostream& os, const csRational& a);
 /**
  * @brief Reports whether the value is zero.
@@ -746,6 +749,10 @@ enum { csIntegerStackLimbs = 32 };
     csInteger(const char* digits);
     csInteger(const csInteger& other);
     csInteger(csInteger&& other) noexcept;
+    csInteger(const csRational& number);
+    csInteger(const csReal& number);
+    csInteger(const csComplex& number);
+    csInteger(const csComplex_q& number);
     ~csInteger();
 
 /**
@@ -1409,6 +1416,7 @@ enum { csIntegerStackLimbs = 32 };
     csReal(bool evaluate, const char* number);
     csReal(const csReal& a);
     csReal(csReal&& a) noexcept;
+    csReal(const csInteger& number);
 /**
  * @brief Initializes the object or the library tables.
  */
@@ -1606,7 +1614,7 @@ enum { csIntegerStackLimbs = 32 };
 /**
  * @brief Exact rational, numerator and denominator in limbs.
  */
-    operator csRational();
+    operator csRational() const;
     friend CSARITHMETIC_API std::ostream& operator<<(std::ostream& os, const csReal& a);
 /**
  * @brief Copies the value.
@@ -1787,18 +1795,12 @@ enum { csIntegerStackLimbs = 32 };
     csComplex(csComplex&&) noexcept = default;
     csComplex(const csReal& re) : real(re), imag((long)0) {}
     csComplex(const csReal& re, const csReal& im) : real(re), imag(im) {}
-    csComplex(const csInteger& re)
-    {
-      csRational part = re.toRational();
-      real = (csReal)part;
-    }
-    csComplex(const csInteger& re, const csInteger& im)
-    {
-      csRational left = re.toRational();
-      csRational right = im.toRational();
-      real = (csReal)left;
-      imag = (csReal)right;
-    }
+    csComplex(const csInteger& re) : real(csReal(re)), imag(0L) {}
+    csComplex(const csInteger& re, const csInteger& im) : real(csReal(re)), imag(csReal(im)) {}
+    csComplex(const csRational& re);
+    csComplex(const csRational& re, const csRational& im);
+    csComplex(const csComplex_q& value);
+    operator csReal() const { return real; }
     template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
     csComplex(T re) : real((long)re), imag((long)0) {}
     template<class T, typename std::enable_if<std::is_floating_point<T>::value, int>::type = 0>
@@ -2251,6 +2253,10 @@ enum { csIntegerStackLimbs = 32 };
     csComplex_q(const csRational& re, const csRational& im) : real(re), imag(im) {}
     csComplex_q(const csInteger& re) : real(re.toRational()), imag((long)0) {}
     csComplex_q(const csInteger& re, const csInteger& im) : real(re.toRational()), imag(im.toRational()) {}
+    csComplex_q(const csReal& re);
+    csComplex_q(const csReal& re, const csReal& im);
+    csComplex_q(const csComplex& value);
+    operator csRational() const { return real; }
     template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
     csComplex_q(T re) : real((long)re), imag((long)0) {}
     template<class T, class U, typename std::enable_if<std::is_integral<T>::value && std::is_integral<U>::value, int>::type = 0>
@@ -3080,35 +3086,6 @@ enum { csIntegerStackLimbs = 32 };
  */
   csRational pow(csRational a, size_t p);
 
-/**
- * @brief Computes the greatest common divisor.
- * @param a First operand.
- * @param b Second operand.
- * @param gcdSize Parameter @p gcdSize.
- * @return Resulting text. The caller frees the memory.
- */
-  char* gcd(const char* a, const char* b, size_t& gcdSize);
-/**
- * @brief Computes the greatest common divisor.
- * @param a First operand.
- * @param b Second operand.
- * @param gcdSize Parameter @p gcdSize.
- * @return Resulting text. The caller frees the memory.
- */
-  char* gcd(char* a, char* b, size_t& gcdSize);
-/**
- * @brief Computes the greatest common divisor.
- * @param a First operand.
- * @param b Second operand.
- * @param aSize Number of digits of the first text.
- * @param bSize Number of digits of the second text.
- * @param gcdSize Parameter @p gcdSize.
- * @return Resulting text. The caller frees the memory.
- */
-  char* gcd(char* a, char* b, size_t aSize, size_t bSize, size_t& gcdSize);
-
-
-
   /**
    * @brief Integer roots and the real root built on them.
    * The square root doubles the number of correct bits and divides only a slice of that width.
@@ -3400,6 +3377,81 @@ enum { csIntegerStackLimbs = 32 };
     return out;
   }
 
+  inline csRational::csRational(const csInteger& number)
+    : csRational(number.toRational())
+  {}
+
+  inline csRational::csRational(const csComplex& number)
+    : csRational((csRational)number.real)
+  {}
+
+  inline csRational::csRational(const csComplex_q& number)
+    : csRational(number.real)
+  {}
+
+  inline csInteger::csInteger(const csRational& number)
+    : csInteger()
+  {
+    const uint32_t* numDigits = number.numerator ? (const uint32_t*)number.numerator : 0;
+    const uint32_t* denDigits = number.denominator ? (const uint32_t*)number.denominator : 0;
+    csInteger num;
+    csInteger den;
+    if (numDigits && number.numSize)
+      csStoreRaw_z(num, numDigits, number.numSize, number.negativeSign());
+    if (denDigits && number.denomSize)
+      csStoreRaw_z(den, denDigits, number.denomSize, false);
+    if (den.isZero())
+      return;
+    *this = num / den;
+  }
+
+  inline csInteger::csInteger(const csReal& number)
+    : csInteger()
+  {
+    csReal copy = number;
+    csReal whole = copy.integer();
+    csInteger mag = csMantissaInteger(whole);
+    if (whole.negativeSign() && !mag.isZero())
+      mag = -mag;
+    *this = mag;
+  }
+
+  inline csInteger::csInteger(const csComplex& number)
+    : csInteger(number.real)
+  {}
+
+  inline csInteger::csInteger(const csComplex_q& number)
+    : csInteger(number.real)
+  {}
+
+  inline csReal::csReal(const csInteger& number)
+    : csReal(csRealFromInteger(number, 0))
+  {}
+
+  inline csComplex::csComplex(const csRational& re)
+    : real((csReal)re), imag(0L)
+  {}
+
+  inline csComplex::csComplex(const csRational& re, const csRational& im)
+    : real((csReal)re), imag((csReal)im)
+  {}
+
+  inline csComplex::csComplex(const csComplex_q& value)
+    : real((csReal)value.real), imag((csReal)value.imag)
+  {}
+
+  inline csComplex_q::csComplex_q(const csReal& re)
+    : real((csRational)re), imag((long)0)
+  {}
+
+  inline csComplex_q::csComplex_q(const csReal& re, const csReal& im)
+    : real((csRational)re), imag((csRational)im)
+  {}
+
+  inline csComplex_q::csComplex_q(const csComplex& value)
+    : real((csRational)value.real), imag((csRational)value.imag)
+  {}
+
   /**
    * @brief Real n-th root through the integer root, with @p decimalPlaces digits after the point.
    * @param value Non-negative real.
@@ -3569,34 +3621,6 @@ enum { csIntegerStackLimbs = 32 };
     decimal.precision = prec;
     return csHypot(decimal);
   }
-
-/**
- * @brief Sorts reals into increasing order.
- * @param rn Array of reals.
- * @param size Requested size.
- * @return Pointer to the resulting real or array.
- */
-  csReal* csSortMinR(csReal* rn, size_t size);
-/**
- * @brief Sorts reals into increasing order.
- * @param rn Array of reals.
- * @param size Requested size.
- */
-  void csSortMinR(csReal*& rn, size_t size);
-/**
- * @brief Sorts points by increasing real.
- * @param fc Parameter @p fc.
- * @param rn Array of reals.
- * @param size Requested size.
- */
-  void csSortMin_CoordsByRNumber(csFCOORDS*& fc, csReal*& rn, size_t size);
-/**
- * @brief Sorts points by decreasing real.
- * @param fc Parameter @p fc.
- * @param rn Array of reals.
- * @param size Requested size.
- */
-  void csSortMax_CoordsByRNumber(csFCOORDS*& fc, csReal*& rn, size_t size);
   }
 
 /**
