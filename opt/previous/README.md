@@ -17,4 +17,4 @@ These are the optimized editions before edition 13. GitHub lists them alphabetic
 | [csArithmeticOpt-2](csArithmeticOpt-2) | Tables, stack temporaries, pointer walks |
 | [csArithmeticOpt](csArithmeticOpt) | Forced inlining of the digit operations, still in base 10 |
 
-The edition to use is [csArithmeticOpt-13](../csArithmeticOpt-13).
+The edition to use is [csArithmeticOpt-15](../csArithmeticOpt-15). Edition 13 remains beside these folders.
