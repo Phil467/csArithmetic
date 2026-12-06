@@ -47,7 +47,7 @@ Each folder has a `VERSION.md` describing what that edition changes. For new wor
 
 A later edition is added under its own name. The folders already in `previous` keep their names.
 
-Edition 13 ships compiled static libraries in `csArithmeticOpt-13/build/`: Linux x86_64, Windows (MinGW, UCRT64) and Android arm64, for [Cxxdroid](csArithmeticOpt-13/build/android/CXXDROID.md). Edition 15 is built from its source.
+Edition 15 ships compiled static libraries in `csArithmeticOpt-15/build/`: Linux x86_64, Windows (MinGW, UCRT64) and Android arm64, for [Cxxdroid](csArithmeticOpt-15/build/android/CXXDROID.md). Edition 13 keeps its own archives in `csArithmeticOpt-13/build/`.
 
 ## Not in these editions
 

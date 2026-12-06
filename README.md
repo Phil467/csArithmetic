@@ -55,7 +55,7 @@ Linux, x86_64, g++:
 g++ -std=c++17 -O2 -DNDEBUG -mavx2 -mfma -DCS_STATIC_LIB -DCSARITHMETIC_STATIC -Iopt/csArithmeticOpt-15 examples/formula.cpp opt/csArithmeticOpt-15/csArithmeticOpt15.cpp
 ```
 
-Windows, MinGW UCRT64, uses the same command from the repository root. The prebuilt Windows and Android archives shipped in the repository are those of edition 13: `opt/csArithmeticOpt-13/build/windows/` and [opt/csArithmeticOpt-13/build/android/CXXDROID.md](opt/csArithmeticOpt-13/build/android/CXXDROID.md).
+Windows, MinGW UCRT64, links `opt/csArithmeticOpt-15/build/windows/libcsArithmeticOpt15.a`. Android arm64, API 21: [opt/csArithmeticOpt-15/build/android/CXXDROID.md](opt/csArithmeticOpt-15/build/android/CXXDROID.md).
 
 To rebuild the archive from `opt/csArithmeticOpt-15`:
 
@@ -68,8 +68,8 @@ ar rcs libcsArithmeticOpt15.a csArithmeticOpt15.o
 
 | Path | What it is |
 |---|---|
-| [opt/csArithmeticOpt-15](opt/csArithmeticOpt-15) | Current edition: headers and source |
-| [opt/csArithmeticOpt-13](opt/csArithmeticOpt-13) | Same public types, modular Fourier product, prebuilt Linux, Windows and Android libraries |
+| [opt/csArithmeticOpt-15](opt/csArithmeticOpt-15) | Current edition: headers, source, Linux, Windows and Android libraries |
+| [opt/csArithmeticOpt-13](opt/csArithmeticOpt-13) | Same public types, modular Fourier product, its own prebuilt libraries |
 | [opt/docs/csArithmeticOpt_API.md](opt/docs/csArithmeticOpt_API.md) | API reference |
 | [opt/previous](opt/previous) | Earlier editions, kept under their original names |
 | [examples/formula.cpp](examples/formula.cpp) | The example above |
