@@ -10,7 +10,7 @@ a = (b * c + d) / e - f;
 
 The same line works for `csInteger`, `csRational`, `csReal` and `csComplex`. Under the operators sit Karatsuba, Toom-3, a Fourier product, recursive division, and Newton division for very large quotients. The Fourier product tries a floating-point transform, checks that every coefficient rounded to an integer, and otherwise uses the modular transform. Calling code does not choose the algorithm.
 
-The edition to use is [opt/csArithmeticOpt-15](opt/csArithmeticOpt-15). [Edition 13](opt/csArithmeticOpt-13) stays beside it, with the same public types and the modular Fourier product. Elementary functions on the reals and the complexes are in [csMath](https://github.com/Phil467/csMath), which builds against edition 13.
+The edition to use is [opt/csArithmeticOpt-15](opt/csArithmeticOpt-15). [Edition 13](opt/csArithmeticOpt-13) stays beside it, with the same public types and the modular Fourier product. An integer, a rational, a real, a complex and a rational complex convert to one another. Elementary functions on all of them are in [csMath](https://github.com/Phil467/csMath), which builds against edition 15.
 
 ## Example
 
