@@ -13,7 +13,7 @@ csInteger b("24"), c("7"), d("5"), e("3"), f("1");
 csInteger a = (b * c + d) / e - f;
 ```
 
-The same parentheses work for `csRational`, `csReal` and `csComplex`. In-place updates use `+=`, `-=`, `*=`, `/=`. Bitwise `&`, `|`, `^`, `~`, `<<` and `>>` use the two's complement of the integer value. A rational or a real drops its fraction toward zero. A complex value applies the operator to each part.
+The same parentheses work for `csRational`, `csReal` and `csComplex`. In-place updates use `+=`, `-=`, `*=`, `/=`. Bitwise `&`, `|`, `^`, `~`, `<<` and `>>` use the two's complement of the integer value. A rational or a real drops its fraction toward zero. A complex value applies the operator to each part. Absolute value, integer part, integer power and powers of ten use the same names on every numeric type. Digit count and scientific printing do too, where one decimal text describes the value. Mantissa and precision operations stay on the reals.
 
 ## Types
 

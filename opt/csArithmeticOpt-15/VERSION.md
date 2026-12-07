@@ -10,6 +10,8 @@ An integer, a rational, a real, a complex and a rational complex convert to one 
 
 `&`, `|`, `^`, `~`, `<<` and `>>` use that integer value in two's complement. A rational or a real drops its fraction toward zero. A complex value applies the operator to each part. Left shift multiplies by a power of two. Right shift rounds toward minus infinity.
 
+Absolute value, integer part, integer power and powers of ten use the same names on every numeric type. Digit count and scientific printing do too, where one decimal text describes the value. Mantissa and precision operations stay on the reals.
+
 # Version 13
 
 Reprend la version 12. Les algorithmes des entiers, des rationnels et des réels ne changent pas.

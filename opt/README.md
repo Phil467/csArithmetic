@@ -12,7 +12,7 @@ csArithmeticOpt keeps the formula. An integer, a rational, a real or a complex v
 a = (b * c + d) / e - f;
 ```
 
-is the calculation. The product, the sum, the quotient and the difference stay visible, in that order, with the same parentheses you would use on paper. `&`, `|`, `^`, `~`, `<<` and `>>` are there as well: they use the two's complement of the integer value, on each part of a complex number. The same shape works for `csInteger`, `csRational`, `csReal` and, in the latest edition, `csComplex`. Where the type allows it, a machine integer or a `double` can stand in one of the places. When you want to update a value without naming a new one, the in-place forms `+=`, `-=`, `*=` and `/=` are there.
+is the calculation. The product, the sum, the quotient and the difference stay visible, in that order, with the same parentheses you would use on paper. `&`, `|`, `^`, `~`, `<<` and `>>` are there as well: they use the two's complement of the integer value, on each part of a complex number. The same shape works for `csInteger`, `csRational`, `csReal` and, in the latest edition, `csComplex`. Where the type allows it, a machine integer or a `double` can stand in one of the places. When you want to update a value without naming a new one, the in-place forms `+=`, `-=`, `*=` and `/=` are there. Absolute value, integer part, integer power and powers of ten use the same names on every numeric type. Digit count and scientific printing do too, where one decimal text describes the value. Mantissa and precision operations stay on the reals.
 
 That is the point of the library. The later editions carry the arithmetic under those operators: base 10^9, Karatsuba, recursive division, base 2^32, Toom-3, a Fourier product, Newton division for very large quotients. Calling code does not switch algorithms, and it does not thread a carry by hand. You pick an edition, you write the expression, and that edition does the rest.
 
@@ -98,4 +98,4 @@ csArithmeticOpt reprend csArithmetic en gardant la formule visible. Là où d'au
 a = (b * c + d) / e - f;
 ```
 
-pour un entier, un rationnel, un réel ou un complexe. Karatsuba, Toom-3, la transformée de Fourier et la division de Newton sont sous les opérateurs. Le détail de chaque édition est dans son `VERSION.md`. L'édition à utiliser est [csArithmeticOpt-15](csArithmeticOpt-15). Les éditions précédentes, dont l'édition 13, sont dans [previous](previous), sous leur nom d'origine.
+pour un entier, un rationnel, un réel ou un complexe. La valeur absolue, la partie entière, la puissance entière et les puissances de dix portent le même nom sur chaque type. Karatsuba, Toom-3, la transformée de Fourier et la division de Newton sont sous les opérateurs. Le détail de chaque édition est dans son `VERSION.md`. L'édition à utiliser est [csArithmeticOpt-15](csArithmeticOpt-15). Les éditions précédentes, dont l'édition 13, sont dans [previous](previous), sous leur nom d'origine.

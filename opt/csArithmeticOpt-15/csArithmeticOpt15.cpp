@@ -7055,6 +7055,105 @@ CS_FORCE_INLINE void csInteger::print(const char* title) const
   free(text);
 }
 
+CS_FORCE_INLINE void csInteger::printScientific(const char* title) const
+{
+  char* text = absolute().toDecimal();
+  cout << "\n " << title << (isNegative() ? "-" : "") << text << "x10^0\n";
+  free(text);
+}
+
+CS_FORCE_INLINE csInteger csInteger::mantissaSection(size_t first, size_t last) const
+{
+  char* text = absolute().toDecimal();
+  size_t n = strlen(text);
+  if (first > n)
+    first = n;
+  if (last > n)
+    last = n;
+  if (last < first)
+    last = first;
+  size_t length = last - first;
+  char* slice = (char*)malloc(length + 2);
+  if (!slice)
+  {
+    free(text);
+    throw std::bad_alloc();
+  }
+  if (length)
+    memcpy(slice, text + first, length);
+  slice[length] = 0;
+  if (length == 0)
+  {
+    slice[0] = '0';
+    slice[1] = 0;
+  }
+  csInteger out(slice);
+  free(slice);
+  free(text);
+  if (!out.isZero() && negative)
+    out = -out;
+  return out;
+}
+
+CS_FORCE_INLINE void csInteger::setDigit(size_t id, char digit)
+{
+  char* text = absolute().toDecimal();
+  size_t n = strlen(text);
+  char written = (digit >= '0' && digit <= '9') ? digit : (char)('0' + (digit % 10));
+  if (id >= n)
+  {
+    char* grown = (char*)malloc(id + 2);
+    if (!grown)
+    {
+      free(text);
+      throw std::bad_alloc();
+    }
+    memcpy(grown, text, n);
+    for (size_t i = n; i < id; ++i)
+      grown[i] = '0';
+    grown[id] = written;
+    grown[id + 1] = 0;
+    free(text);
+    text = grown;
+  }
+  else
+    text[id] = written;
+  bool keepSign = isNegative();
+  set(text);
+  free(text);
+  if (isZero())
+    negative = false;
+  else
+    negative = keepSign;
+}
+
+CS_FORCE_INLINE size_t csInteger::significantZeroCount(size_t initialPos) const
+{
+  char* text = absolute().toDecimal();
+  size_t n = strlen(text);
+  long index = (long)n + (long)initialPos;
+  size_t answer = 0;
+  if (index < 0)
+    answer = (size_t)(-index);
+  else if (!(index == 1 && text[0] == '0'))
+    answer = 0;
+  else
+  {
+    for (; index < (long)n; ++index)
+    {
+      if (text[index] != '0')
+      {
+        answer = index == 0 ? 0 : (size_t)(index - 1);
+        free(text);
+        return answer;
+      }
+    }
+    answer = (size_t)index;
+  }
+  free(text);
+  return answer;
+}
+
 namespace CSARITHMETIC
 {
 

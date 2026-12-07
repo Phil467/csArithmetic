@@ -651,10 +651,88 @@ CS_INLINE static char* csLimbsToDec(const void* raw, size_t n)
  */
     bool isNegative() { return negativeSign() && !isZero(); }
 /**
+ * @brief Returns the absolute value.
+ * @return Non-negative rational.
+ */
+    csRational abs();
+/**
+ * @brief Returns the absolute value.
+ * @return Non-negative rational.
+ */
+    csRational absolute() { return abs(); }
+/**
+ * @brief Returns the integer part, truncated toward zero.
+ * @return Integer value, with denominator one.
+ */
+    csRational integer();
+/**
+ * @brief Returns the quotient of the integer part by @p n, truncated toward zero.
+ * @param n Integer divisor.
+ * @return Quotient, with denominator one.
+ */
+    csRational integerQuotient(long n);
+/**
  * @brief Copies the value.
- * @param a First operand.
+ * @param a Source rational.
  */
     void copy(const csRational& a);
+/**
+ * @brief Copies the value.
+ * @param a Source rational.
+ */
+    void copyFrom(const csRational& a) { copy(a); }
+/**
+ * @brief Returns the number of decimal digits of the integer part.
+ * @return Number of digits.
+ */
+    size_t digitCount();
+/**
+ * @brief Prints the value in the scientific form of its real image.
+ * @param title Title printed before the value.
+ */
+    void printScientific(const char* title);
+/**
+ * @brief Returns a section of the decimal digits of the integer part.
+ * @param first First index, inclusive.
+ * @param last Last index, exclusive.
+ * @return Rational of denominator one.
+ */
+    csRational mantissaSection(size_t first, size_t last);
+/**
+ * @brief Sets the value to a power of ten.
+ * A negative power is a unit fraction.
+ * @param power Power of ten.
+ */
+    void setPowerOfTen(long power);
+/**
+ * @brief Raises the rational to an integer power.
+ * A negative power takes the reciprocal. Zero to the power zero is one.
+ * @param exponent Exponent.
+ * @return Resulting rational.
+ */
+    csRational power(long exponent);
+/**
+ * @brief Returns the reciprocal.
+ * Zero yields zero.
+ * @return Reciprocal.
+ */
+    csRational reciprocal();
+    csRational& operator+=(const csRational& a) { *this = *this + a; return *this; }
+    csRational& operator-=(const csRational& a) { *this = *this - a; return *this; }
+    csRational& operator*=(const csRational& a) { *this = *this * a; return *this; }
+    csRational& operator/=(const csRational& a) { *this = *this / a; return *this; }
+    csRational& operator+=(long a) { *this = *this + a; return *this; }
+    csRational& operator-=(long a) { *this = *this - a; return *this; }
+    csRational& operator*=(long a) { *this = *this * a; return *this; }
+    csRational& operator/=(long a) { *this = *this / a; return *this; }
+    template<class T, typename std::enable_if<std::is_integral<T>::value && !std::is_same<T, long>::value, int>::type = 0>
+    csRational& operator+=(T a) { return *this += (long)a; }
+    template<class T, typename std::enable_if<std::is_integral<T>::value && !std::is_same<T, long>::value, int>::type = 0>
+    csRational& operator-=(T a) { return *this -= (long)a; }
+    template<class T, typename std::enable_if<std::is_integral<T>::value && !std::is_same<T, long>::value, int>::type = 0>
+    csRational& operator*=(T a) { return *this *= (long)a; }
+    template<class T, typename std::enable_if<std::is_integral<T>::value && !std::is_same<T, long>::value, int>::type = 0>
+    csRational& operator/=(T a) { return *this /= (long)a; }
 /**
  * @brief Returns an approximation as a double.
  * @return Approximation as a double.
@@ -845,7 +923,13 @@ enum { csIntegerStackLimbs = 32 };
     csInteger& operator=(const csInteger& other);
     csInteger& operator=(long long number);
     csInteger& operator+=(const csInteger& other);
+    csInteger& operator-=(const csInteger& other);
     csInteger& operator*=(const csInteger& other);
+    csInteger& operator/=(const csInteger& other);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csInteger& operator-=(T n);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csInteger& operator/=(T n);
 
     bool operator==(const csInteger& other) const;
     bool operator!=(const csInteger& other) const;
@@ -874,6 +958,101 @@ enum { csIntegerStackLimbs = 32 };
  * @return Non-negative integer.
  */
     csInteger absolute() const;
+/**
+ * @brief Returns the absolute value.
+ * @return Non-negative integer.
+ */
+    csInteger abs() const { return absolute(); }
+/**
+ * @brief Reports whether the value is not zero.
+ * @return True when the value is not zero.
+ */
+    bool isNonZero() const { return !isZero(); }
+/**
+ * @brief Returns this integer.
+ * @return The same value.
+ */
+    csInteger integer() const { return *this; }
+/**
+ * @brief Returns the quotient of division by @p n, truncated toward zero.
+ * @param n Integer divisor.
+ * @return Quotient.
+ */
+    csInteger integerQuotient(long n) const { return *this / csInteger((long long)n); }
+/**
+ * @brief Copies the value.
+ * @param other Source integer.
+ */
+    void copyFrom(const csInteger& other) { copy(other); }
+/**
+ * @brief Returns the number of decimal digits.
+ * Zero has one digit. The sign is ignored.
+ * @return Number of digits.
+ */
+    size_t digitCount() const;
+/**
+ * @brief Prints the decimal digits times ten to the power zero.
+ * @param title Title printed before the value.
+ */
+    void printScientific(const char* title) const;
+/**
+ * @brief Returns the decimal digits in the half-open range [@p first, @p last).
+ * The indexes count from the first digit. The sign is kept.
+ * @param first First index, inclusive.
+ * @param last Last index, exclusive.
+ * @return Integer written by those digits.
+ */
+    csInteger mantissaSection(size_t first, size_t last) const;
+/**
+ * @brief Writes one decimal digit, counting from the first digit.
+ * @param id Index of the digit.
+ * @param digit Digit to write. A value outside 0..9 is reduced modulo 10.
+ */
+    void setDigit(size_t id, char digit);
+/**
+ * @brief Writes one decimal digit, counting from the first digit.
+ * @param id Index of the digit.
+ * @param digit Digit to write.
+ */
+    void setIntegerDigit(size_t id, char digit) { setDigit(id, digit); }
+/**
+ * @brief Counts significant zeros the way a real of exponent zero does.
+ * @param initialPos Added to the digit count before the scan.
+ * @return Number of zeros.
+ */
+    size_t significantZeroCount(size_t initialPos = 0) const;
+/**
+ * @brief Sets the value to a power of ten.
+ * A negative power is zero.
+ * @param power Power of ten.
+ */
+    void setPowerOfTen(long power);
+/**
+ * @brief Raises the integer to an integer power.
+ * A negative power stays in the integers only for 1 and -1. Zero to a negative power raises division by zero. Any other negative power raises a domain error. Zero to the power zero is one.
+ * @param exponent Exponent.
+ * @return Resulting integer.
+ */
+    template<class T, typename std::enable_if<std::is_integral<T>::value && std::is_signed<T>::value, int>::type = 0>
+    csInteger power(T exponent) const
+    {
+      if (exponent >= 0)
+        return power((size_t)exponent);
+      if (isZero())
+        csRaiseDivisionByZero();
+      if (!(absolute() == csInteger(1LL)))
+        csRaiseDomainError();
+      unsigned long long steps = (unsigned long long)0 - (unsigned long long)exponent;
+      if (!negative || (steps % 2ull) == 0ull)
+        return csInteger(1LL);
+      return csInteger(-1LL);
+    }
+/**
+ * @brief Returns the reciprocal truncated toward zero.
+ * The result is 1, -1 or 0. Zero raises division by zero.
+ * @return Reciprocal.
+ */
+    csInteger reciprocal() const;
 /**
  * @brief Quotient and remainder of Euclidean division truncated toward zero.
  * @param divisor Divisor.
@@ -1328,6 +1507,28 @@ enum { csIntegerStackLimbs = 32 };
     if (!opposite.isZero())
       opposite.negative = !opposite.negative;
     return *this + opposite;
+  }
+
+  inline csInteger& csInteger::operator-=(const csInteger& other)
+  {
+    return *this = *this - other;
+  }
+
+  inline csInteger& csInteger::operator/=(const csInteger& other)
+  {
+    return *this = *this / other;
+  }
+
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csInteger& csInteger::operator-=(T n)
+  {
+    return *this -= csInteger((long long)n);
+  }
+
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csInteger& csInteger::operator/=(T n)
+  {
+    return *this /= csInteger((long long)n);
   }
 
   inline csInteger csInteger::operator*(const csInteger& other) const
@@ -2140,6 +2341,64 @@ enum { csIntegerStackLimbs = 32 };
  * @return Resulting real.
  */
     csReal abs();
+/**
+ * @brief Returns the absolute value.
+ * @return Non-negative real.
+ */
+    csReal absolute() { return abs(); }
+/**
+ * @brief Reports whether the value is not zero.
+ * @return True when the value is not zero.
+ */
+    bool isNonZero() { return !isZero(); }
+/**
+ * @brief Raises the real to an integer power.
+ * A negative power takes the reciprocal. Zero to the power zero is one.
+ * @param exponent Exponent.
+ * @return Resulting real.
+ */
+    csReal power(long exponent)
+    {
+      if (exponent == 0)
+        return csReal(1L);
+      bool invert = exponent < 0;
+      unsigned long long steps = invert ? (unsigned long long)0 - (unsigned long long)exponent : (unsigned long long)exponent;
+      csReal base(*this);
+      csReal result(1L);
+      while (steps)
+      {
+        if (steps & 1ull)
+          result = result * base;
+        steps >>= 1;
+        if (steps)
+          base = base * base;
+      }
+      if (invert)
+        result = csReal(1L) / result;
+      return result;
+    }
+/**
+ * @brief Returns the reciprocal.
+ * Zero yields zero.
+ * @return Reciprocal.
+ */
+    csReal reciprocal() { return csReal(1L) / *this; }
+    csReal& operator+=(const csReal& a) { *this = *this + a; return *this; }
+    csReal& operator-=(const csReal& a) { *this = *this - a; return *this; }
+    csReal& operator*=(const csReal& a) { *this = *this * a; return *this; }
+    csReal& operator/=(const csReal& a) { *this = *this / a; return *this; }
+    csReal& operator+=(long a) { *this = *this + a; return *this; }
+    csReal& operator-=(long a) { *this = *this - a; return *this; }
+    csReal& operator*=(long a) { *this = *this * a; return *this; }
+    csReal& operator/=(long a) { *this = *this / a; return *this; }
+    template<class T, typename std::enable_if<std::is_integral<T>::value && !std::is_same<T, long>::value, int>::type = 0>
+    csReal& operator+=(T a) { return *this += (long)a; }
+    template<class T, typename std::enable_if<std::is_integral<T>::value && !std::is_same<T, long>::value, int>::type = 0>
+    csReal& operator-=(T a) { return *this -= (long)a; }
+    template<class T, typename std::enable_if<std::is_integral<T>::value && !std::is_same<T, long>::value, int>::type = 0>
+    csReal& operator*=(T a) { return *this *= (long)a; }
+    template<class T, typename std::enable_if<std::is_integral<T>::value && !std::is_same<T, long>::value, int>::type = 0>
+    csReal& operator/=(T a) { return *this /= (long)a; }
     csReal operator+(const csReal& a);
     csReal operator-(const csReal& a);
     csReal operator*(const csReal& a);
@@ -2515,6 +2774,45 @@ enum { csIntegerStackLimbs = 32 };
       return real.isZero() && imag.isZero();
     }
 /**
+ * @brief Reports whether the value is not zero.
+ * @return True when at least one part is not zero.
+ */
+    bool isNonZero() { return !isZero(); }
+/**
+ * @brief Returns the integer part of each component, truncated toward zero.
+ * @return Complex value with an integer real part and an integer imaginary part.
+ */
+    csComplex integer() { return csComplex(real.integer(), imag.integer()); }
+/**
+ * @brief Returns the integer quotient of each part by @p n.
+ * @param n Integer divisor.
+ * @return Complex quotient.
+ */
+    csComplex integerQuotient(long n) { return csComplex(real.integerQuotient(n), imag.integerQuotient(n)); }
+/**
+ * @brief Sets the value to a power of ten on the real axis.
+ * @param power Power of ten.
+ */
+    void setPowerOfTen(long power)
+    {
+      real.setPowerOfTen(power);
+      imag = 0L;
+    }
+/**
+ * @brief Copies the value.
+ * @param other Source value.
+ */
+    void copyFrom(const csComplex& other) { copy(other); }
+/**
+ * @brief Prints each part in scientific form.
+ * @param title Title printed before each part.
+ */
+    void printScientific(const char* title)
+    {
+      real.printScientific(title);
+      imag.printScientific(title);
+    }
+/**
  * @brief Reports whether the imaginary part is zero.
  */
     bool isReal()
@@ -2549,6 +2847,11 @@ enum { csIntegerStackLimbs = 32 };
  * @brief Returns the modulus.
  */
     csReal abs();
+/**
+ * @brief Returns the modulus.
+ * @return Non-negative real.
+ */
+    csReal absolute() { return abs(); }
 /**
  * @brief Returns the imaginary unit.
  */
@@ -2999,6 +3302,50 @@ enum { csIntegerStackLimbs = 32 };
     bool isZero()
     {
       return real.isZero() && imag.isZero();
+    }
+/**
+ * @brief Reports whether the value is not zero.
+ * @return True when at least one part is not zero.
+ */
+    bool isNonZero() { return !isZero(); }
+/**
+ * @brief Returns the integer part of each component, truncated toward zero.
+ * @return Rational complex with an integer real part and an integer imaginary part.
+ */
+    csComplex_q integer() { return csComplex_q(real.integer(), imag.integer()); }
+/**
+ * @brief Returns the integer quotient of each part by @p n.
+ * @param n Integer divisor.
+ * @return Rational complex quotient.
+ */
+    csComplex_q integerQuotient(long n) { return csComplex_q(real.integerQuotient(n), imag.integerQuotient(n)); }
+/**
+ * @brief Sets the value to a power of ten on the real axis.
+ * @param power Power of ten.
+ */
+    void setPowerOfTen(long power)
+    {
+      real.setPowerOfTen(power);
+      imag = (long)0;
+    }
+/**
+ * @brief Copies the value.
+ * @param other Source value.
+ */
+    void copyFrom(const csComplex_q& other) { copy(other); }
+/**
+ * @brief Returns the modulus.
+ * @return Non-negative real.
+ */
+    csReal absolute() { return abs(); }
+/**
+ * @brief Prints each part in scientific form.
+ * @param title Title printed before each part.
+ */
+    void printScientific(const char* title)
+    {
+      real.printScientific(title);
+      imag.printScientific(title);
     }
 /**
  * @brief Reports whether the imaginary part is zero.
@@ -4061,6 +4408,126 @@ enum { csIntegerStackLimbs = 32 };
       ++bit;
     }
     return acc;
+  }
+
+  inline size_t csInteger::digitCount() const
+  {
+    if (isZero())
+      return 1;
+    if (!extended && count == 0)
+    {
+      uint64_t magnitude = value;
+      size_t digits = 1;
+      while (magnitude >= 10ull)
+      {
+        magnitude /= 10ull;
+        ++digits;
+      }
+      return digits;
+    }
+    size_t bits = bitCount();
+    if (bits <= 1)
+      return 1;
+    unsigned __int128 scaled = (unsigned __int128)(bits - 1) * 301029995663981ull;
+    size_t digits = (size_t)(scaled / 1000000000000000ull) + 1;
+    if (absolute() >= csPow10(digits))
+      ++digits;
+    return digits;
+  }
+
+  inline void csInteger::setPowerOfTen(long power)
+  {
+    if (power <= 0)
+    {
+      if (power == 0)
+        set(1ull, false);
+      else
+        set(0ull, false);
+      return;
+    }
+    *this = csPow10((size_t)power);
+  }
+
+  inline csInteger csInteger::reciprocal() const
+  {
+    if (isZero())
+      csRaiseDivisionByZero();
+    if (!(absolute() == csInteger(1LL)))
+      return csInteger(0LL);
+    return *this;
+  }
+
+  inline csRational csRational::abs()
+  {
+    csRational out;
+    out.copy(*this);
+    out.sign = CS_POSITIVE_NUMBER;
+    return out;
+  }
+
+  inline csRational csRational::integer()
+  {
+    return csRational(csInteger(*this));
+  }
+
+  inline csRational csRational::integerQuotient(long n)
+  {
+    return csRational(csInteger(*this) / csInteger((long long)n));
+  }
+
+  inline size_t csRational::digitCount()
+  {
+    return csInteger(*this).digitCount();
+  }
+
+  inline void csRational::printScientific(const char* title)
+  {
+    csReal image = (csReal)(*this);
+    image.printScientific(title);
+  }
+
+  inline csRational csRational::mantissaSection(size_t first, size_t last)
+  {
+    return csRational(csInteger(*this).mantissaSection(first, last));
+  }
+
+  inline void csRational::setPowerOfTen(long power)
+  {
+    if (power >= 0)
+    {
+      *this = csRational(csPow10((size_t)power));
+      return;
+    }
+    unsigned long long magnitude = (unsigned long long)0 - (unsigned long long)power;
+    if (magnitude > (unsigned long long)SIZE_MAX)
+      csRaiseDomainError();
+    *this = csRational(csInteger(1LL)) / csRational(csPow10((size_t)magnitude));
+  }
+
+  inline csRational csRational::power(long exponent)
+  {
+    if (exponent == 0)
+      return csRational((long)1);
+    bool invert = exponent < 0;
+    unsigned long long steps = invert ? (unsigned long long)0 - (unsigned long long)exponent : (unsigned long long)exponent;
+    csRational base(*this);
+    csRational result((long)1);
+    while (steps)
+    {
+      if (steps & 1ull)
+        result *= base;
+      steps >>= 1;
+      if (steps)
+        base *= base;
+    }
+    if (invert)
+      result = csRational((long)1) / result;
+    return result;
+  }
+
+  inline csRational csRational::reciprocal()
+  {
+    return csRational((long)1) / *this;
   }
 
   /**
