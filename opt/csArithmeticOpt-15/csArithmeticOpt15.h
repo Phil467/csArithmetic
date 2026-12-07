@@ -31,6 +31,7 @@
 #include <cstring>
 #include <cstdlib>
 #include <stdexcept>
+#include <new>
 #include <vector>
 
 namespace __mem_man
@@ -587,6 +588,42 @@ CS_INLINE static char* csLimbsToDec(const void* raw, size_t n)
  * @return True when the condition holds.
  */
     bool lessOrEqualAbsolute(const csRational& a);
+/**
+ * @brief Bitwise operators on the integer value.
+ * The fraction is dropped toward zero, then the two's complement bits are used. The result is a rational of denominator one.
+ * A shift count uses that same integer. A negative count, or a count that does not fit in size_t, raises csError.
+ */
+    csRational operator&(const csRational& a);
+    csRational operator|(const csRational& a);
+    csRational operator^(const csRational& a);
+    csRational operator~();
+    csRational operator<<(const csRational& count);
+    csRational operator>>(const csRational& count);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csRational operator&(T n);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csRational operator|(T n);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csRational operator^(T n);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csRational operator<<(T count);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csRational operator>>(T count);
+    csRational& operator&=(const csRational& a);
+    csRational& operator|=(const csRational& a);
+    csRational& operator^=(const csRational& a);
+    csRational& operator<<=(const csRational& count);
+    csRational& operator>>=(const csRational& count);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csRational& operator&=(T n);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csRational& operator|=(T n);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csRational& operator^=(T n);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csRational& operator<<=(T count);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csRational& operator>>=(T count);
 
 /**
  * @brief Real number as a mantissa and an exponent.
@@ -909,6 +946,44 @@ enum { csIntegerStackLimbs = 32 };
  * @param title Title printed before the value.
  */
     void print(const char* title) const;
+
+/**
+ * @brief Bitwise operators, in two's complement.
+ * The bits are those of the integer value, the same as a machine integer when the value fits.
+ * A shift count is a number of bits. A negative count, or a count that does not fit in size_t, raises csError.
+ * Left shift multiplies by a power of two. Right shift rounds toward minus infinity.
+ */
+    csInteger operator&(const csInteger& other) const;
+    csInteger operator|(const csInteger& other) const;
+    csInteger operator^(const csInteger& other) const;
+    csInteger operator~() const;
+    csInteger operator<<(const csInteger& count) const;
+    csInteger operator>>(const csInteger& count) const;
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csInteger operator&(T n) const;
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csInteger operator|(T n) const;
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csInteger operator^(T n) const;
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csInteger operator<<(T count) const;
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csInteger operator>>(T count) const;
+    csInteger& operator&=(const csInteger& other);
+    csInteger& operator|=(const csInteger& other);
+    csInteger& operator^=(const csInteger& other);
+    csInteger& operator<<=(const csInteger& count);
+    csInteger& operator>>=(const csInteger& count);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csInteger& operator&=(T n);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csInteger& operator|=(T n);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csInteger& operator^=(T n);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csInteger& operator<<=(T count);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csInteger& operator>>=(T count);
 
     friend CSARITHMETIC_API std::ostream& operator<<(std::ostream& os, const csInteger& number);
 
@@ -1309,6 +1384,552 @@ enum { csIntegerStackLimbs = 32 };
     return n * 32 - (size_t)__builtin_clz(digits[n - 1]);
   }
 
+  struct csBitScratch_z
+  {
+    uint32_t local[csIntegerStackLimbs + 4];
+    uint32_t* heap;
+    uint32_t* p;
+    explicit csBitScratch_z(size_t limbs) : heap(0), p(local)
+    {
+      if (limbs > sizeof(local) / sizeof(local[0]))
+      {
+        heap = (uint32_t*)malloc(limbs * sizeof(uint32_t));
+        if (!heap)
+          throw std::bad_alloc();
+        p = heap;
+      }
+    }
+    ~csBitScratch_z() { if (heap) free(heap); }
+    csBitScratch_z(const csBitScratch_z&) = delete;
+    csBitScratch_z& operator=(const csBitScratch_z&) = delete;
+  };
+
+  inline size_t csMagKeep_z(const uint32_t* digits, size_t count)
+  {
+    while (count > 0 && digits[count - 1] == 0)
+      --count;
+    return count;
+  }
+
+  inline size_t csMagAnd_z(const uint32_t* a, size_t an, const uint32_t* b, size_t bn, uint32_t* out)
+  {
+    size_t n = an < bn ? an : bn;
+    const uint32_t* end = a + n;
+    size_t w = 0;
+    uint32_t* o = out;
+    while (a != end)
+    {
+      uint32_t limb = *a & *b;
+      *o = limb;
+      if (limb)
+        w = (size_t)(o - out) + 1;
+      ++a;
+      ++b;
+      ++o;
+    }
+    return w;
+  }
+
+  inline size_t csMagOr_z(const uint32_t* a, size_t an, const uint32_t* b, size_t bn, uint32_t* out)
+  {
+    size_t n = an > bn ? an : bn;
+    size_t w = 0;
+    for (size_t i = 0; i < n; ++i)
+    {
+      uint32_t limb = (i < an ? a[i] : 0u) | (i < bn ? b[i] : 0u);
+      out[i] = limb;
+      if (limb)
+        w = i + 1;
+    }
+    return w;
+  }
+
+  inline size_t csMagXor_z(const uint32_t* a, size_t an, const uint32_t* b, size_t bn, uint32_t* out)
+  {
+    size_t n = an > bn ? an : bn;
+    size_t w = 0;
+    for (size_t i = 0; i < n; ++i)
+    {
+      uint32_t limb = (i < an ? a[i] : 0u) ^ (i < bn ? b[i] : 0u);
+      out[i] = limb;
+      if (limb)
+        w = i + 1;
+    }
+    return w;
+  }
+
+  inline size_t csMagAndNot_z(const uint32_t* a, size_t an, const uint32_t* b, size_t bn, uint32_t* out)
+  {
+    size_t w = 0;
+    for (size_t i = 0; i < an; ++i)
+    {
+      uint32_t limb = a[i] & ~(i < bn ? b[i] : 0u);
+      out[i] = limb;
+      if (limb)
+        w = i + 1;
+    }
+    return w;
+  }
+
+  inline size_t csMagSub1_z(const uint32_t* a, size_t an, uint32_t* out)
+  {
+    uint32_t borrow = 1;
+    size_t w = 0;
+    for (size_t i = 0; i < an; ++i)
+    {
+      uint32_t limb = a[i];
+      uint32_t diff = limb - borrow;
+      borrow = limb < borrow ? 1u : 0u;
+      out[i] = diff;
+      if (diff)
+        w = i + 1;
+    }
+    return w;
+  }
+
+  inline size_t csMagAdd1_z(uint32_t* a, size_t n)
+  {
+    uint32_t carry = 1;
+    uint32_t* p = a;
+    uint32_t* end = a + n;
+    while (p != end && carry)
+    {
+      uint64_t sum = (uint64_t)(*p) + carry;
+      *p = (uint32_t)sum;
+      carry = (uint32_t)(sum >> 32);
+      ++p;
+    }
+    if (carry)
+    {
+      *p = 1;
+      return n + 1;
+    }
+    while (n > 0 && a[n - 1] == 0)
+      --n;
+    return n;
+  }
+
+  inline csInteger csBitTwo_z(const csInteger& left, const csInteger& right, int op)
+  {
+    if (!left.extended && left.count == 0 && !right.extended && right.count == 0 && !left.negative && !right.negative)
+    {
+      uint64_t bits = op == 0 ? left.value & right.value : op == 1 ? left.value | right.value : left.value ^ right.value;
+      csInteger out;
+      out.set(bits, false);
+      return out;
+    }
+    if (!left.extended && left.count == 0 && !right.extended && right.count == 0
+        && left.value <= (uint64_t)INT64_MAX && right.value <= (uint64_t)INT64_MAX)
+    {
+      long long a = left.negative ? -(long long)left.value : (long long)left.value;
+      long long b = right.negative ? -(long long)right.value : (long long)right.value;
+      long long bits = op == 0 ? (a & b) : op == 1 ? (a | b) : (a ^ b);
+      return csInteger(bits);
+    }
+
+    uint32_t leftWord[2], rightWord[2];
+    const uint32_t* leftDigits = 0;
+    const uint32_t* rightDigits = 0;
+    size_t leftCount = 0, rightCount = 0;
+    csMaterialize_z(left, leftDigits, leftCount, leftWord);
+    csMaterialize_z(right, rightDigits, rightCount, rightWord);
+    leftCount = csMagKeep_z(leftDigits, leftCount);
+    rightCount = csMagKeep_z(rightDigits, rightCount);
+    bool leftNeg = left.negative && leftCount != 0;
+    bool rightNeg = right.negative && rightCount != 0;
+    if (leftNeg && !rightNeg)
+    {
+      const uint32_t* swapDigits = leftDigits;
+      leftDigits = rightDigits;
+      rightDigits = swapDigits;
+      size_t swapCount = leftCount;
+      leftCount = rightCount;
+      rightCount = swapCount;
+      leftNeg = false;
+      rightNeg = true;
+    }
+
+    size_t need = (leftCount > rightCount ? leftCount : rightCount) + 3;
+    csBitScratch_z scratch(need * 3);
+    uint32_t* low = scratch.p;
+    uint32_t* high = low + need;
+    uint32_t* acc = high + need;
+    size_t outCount = 0;
+    bool outNeg = false;
+    if (!leftNeg && !rightNeg)
+    {
+      if (op == 0)
+        outCount = csMagAnd_z(leftDigits, leftCount, rightDigits, rightCount, acc);
+      else if (op == 1)
+        outCount = csMagOr_z(leftDigits, leftCount, rightDigits, rightCount, acc);
+      else
+        outCount = csMagXor_z(leftDigits, leftCount, rightDigits, rightCount, acc);
+    }
+    else if (leftNeg && rightNeg)
+    {
+      size_t a1 = csMagSub1_z(leftDigits, leftCount, low);
+      size_t b1 = csMagSub1_z(rightDigits, rightCount, high);
+      if (op == 0)
+      {
+        outCount = csMagOr_z(low, a1, high, b1, acc);
+        outCount = csMagAdd1_z(acc, outCount);
+        outNeg = true;
+      }
+      else if (op == 1)
+      {
+        outCount = csMagAnd_z(low, a1, high, b1, acc);
+        outCount = csMagAdd1_z(acc, outCount);
+        outNeg = true;
+      }
+      else
+        outCount = csMagXor_z(low, a1, high, b1, acc);
+    }
+    else
+    {
+      size_t b1 = csMagSub1_z(rightDigits, rightCount, high);
+      if (op == 0)
+        outCount = csMagAndNot_z(leftDigits, leftCount, high, b1, acc);
+      else if (op == 1)
+      {
+        outCount = csMagAndNot_z(high, b1, leftDigits, leftCount, acc);
+        outCount = csMagAdd1_z(acc, outCount);
+        outNeg = true;
+      }
+      else
+      {
+        outCount = csMagXor_z(leftDigits, leftCount, high, b1, acc);
+        outCount = csMagAdd1_z(acc, outCount);
+        outNeg = true;
+      }
+    }
+    csInteger result;
+    csStoreRaw_z(result, acc, outCount, outNeg);
+    return result;
+  }
+
+  inline csInteger csBitNot_z(const csInteger& number)
+  {
+    if (!number.extended && number.count == 0 && number.value != ~uint64_t(0))
+    {
+      csInteger out;
+      if (!number.negative || number.value == 0)
+        out.set(number.value + 1, true);
+      else
+        out.set(number.value - 1, false);
+      return out;
+    }
+    uint32_t word[2];
+    const uint32_t* digits = 0;
+    size_t count = 0;
+    csMaterialize_z(number, digits, count, word);
+    count = csMagKeep_z(digits, count);
+    bool neg = number.negative && count != 0;
+    csBitScratch_z scratch(count + 2);
+    size_t outCount = 0;
+    bool outNeg = false;
+    if (!neg)
+    {
+      for (size_t i = 0; i < count; ++i)
+        scratch.p[i] = digits[i];
+      outCount = csMagAdd1_z(scratch.p, count);
+      outNeg = true;
+    }
+    else
+      outCount = csMagSub1_z(digits, count, scratch.p);
+    csInteger result;
+    csStoreRaw_z(result, scratch.p, outCount, outNeg);
+    return result;
+  }
+
+  inline size_t csBitCountOf_z(const csInteger& number)
+  {
+    if (number.isNegative())
+      csRaiseDomainError();
+    if (number.bitCount() > sizeof(size_t) * 8)
+      csRaiseDomainError();
+    uint32_t word[2];
+    const uint32_t* digits = 0;
+    size_t count = 0;
+    csMaterialize_z(number, digits, count, word);
+    count = csMagKeep_z(digits, count);
+    size_t bits = 0;
+    if (count > 0)
+      bits = digits[0];
+    if (count > 1)
+    {
+      if (sizeof(size_t) < 8)
+        csRaiseDomainError();
+      bits |= (size_t)digits[1] << 32;
+    }
+    if (count > 2)
+      csRaiseDomainError();
+    return bits;
+  }
+
+  inline csInteger csBitShl_z(const csInteger& number, size_t bits)
+  {
+    if (bits == 0 || number.isZero())
+      return number;
+    if (!number.extended && number.count == 0 && bits < 64)
+    {
+      unsigned __int128 wide = (unsigned __int128)number.value << bits;
+      if ((wide >> 64) == 0)
+      {
+        csInteger out;
+        out.set((uint64_t)wide, number.negative);
+        return out;
+      }
+    }
+    uint32_t word[2];
+    const uint32_t* digits = 0;
+    size_t count = 0;
+    csMaterialize_z(number, digits, count, word);
+    count = csMagKeep_z(digits, count);
+    if (count == 0)
+      return csInteger(0LL);
+    size_t words = bits >> 5;
+    unsigned shift = (unsigned)(bits & 31u);
+    if (words > (size_t)-1 - count - 2)
+      csRaiseDomainError();
+    csBitScratch_z scratch(count + words + 1);
+    uint32_t* out = scratch.p;
+    for (size_t i = 0; i < words; ++i)
+      out[i] = 0;
+    size_t outCount = 0;
+    if (shift == 0)
+    {
+      memcpy(out + words, digits, count * sizeof(uint32_t));
+      outCount = count + words;
+    }
+    else
+    {
+      uint32_t carry = 0;
+      for (size_t i = 0; i < count; ++i)
+      {
+        uint32_t limb = digits[i];
+        out[words + i] = (limb << shift) | carry;
+        carry = limb >> (32u - shift);
+      }
+      outCount = count + words;
+      if (carry)
+        out[outCount++] = carry;
+    }
+    csInteger result;
+    csStoreRaw_z(result, out, outCount, number.negative);
+    return result;
+  }
+
+  inline csInteger csBitShr_z(const csInteger& number, size_t bits)
+  {
+    if (bits == 0 || number.isZero())
+      return number;
+    if (!number.extended && number.count == 0)
+    {
+      csInteger out;
+      if (bits >= 64)
+      {
+        if (number.negative)
+          out.set(1ull, true);
+        return out;
+      }
+      if (!number.negative)
+      {
+        out.set(number.value >> bits, false);
+        return out;
+      }
+      uint64_t quot = number.value >> bits;
+      if ((number.value & ((1ull << bits) - 1ull)) != 0)
+        quot += 1ull;
+      out.set(quot, true);
+      return out;
+    }
+    uint32_t word[2];
+    const uint32_t* digits = 0;
+    size_t count = 0;
+    csMaterialize_z(number, digits, count, word);
+    count = csMagKeep_z(digits, count);
+    if (count == 0)
+      return csInteger(0LL);
+    bool neg = number.negative;
+    size_t words = bits >> 5;
+    unsigned shift = (unsigned)(bits & 31u);
+    if (words >= count)
+    {
+      csInteger out;
+      if (neg)
+        out.set(1ull, true);
+      return out;
+    }
+    bool dropped = false;
+    if (neg)
+    {
+      for (size_t i = 0; i < words; ++i)
+      {
+        if (digits[i])
+        {
+          dropped = true;
+          break;
+        }
+      }
+      if (shift && (digits[words] & ((1u << shift) - 1u)))
+        dropped = true;
+    }
+    size_t outCount = count - words;
+    csBitScratch_z scratch(outCount + 2);
+    if (shift == 0)
+      memcpy(scratch.p, digits + words, outCount * sizeof(uint32_t));
+    else
+    {
+      for (size_t i = 0; i < outCount; ++i)
+      {
+        uint32_t limb = digits[words + i];
+        uint32_t next = (words + i + 1 < count) ? digits[words + i + 1] : 0u;
+        scratch.p[i] = (limb >> shift) | (next << (32u - shift));
+      }
+    }
+    outCount = csMagKeep_z(scratch.p, outCount);
+    if (neg && dropped)
+      outCount = csMagAdd1_z(scratch.p, outCount);
+    csInteger result;
+    csStoreRaw_z(result, scratch.p, outCount, neg);
+    return result;
+  }
+
+  template<class T>
+  inline csInteger csBitsFromIntegral_z(T n)
+  {
+    csInteger out;
+    if constexpr (std::is_signed<T>::value)
+    {
+      if (n < (T)0)
+      {
+        out.set((unsigned long long)0 - (unsigned long long)n, true);
+        return out;
+      }
+    }
+    out.set((unsigned long long)n, false);
+    return out;
+  }
+
+  inline csInteger csInteger::operator&(const csInteger& other) const { return csBitTwo_z(*this, other, 0); }
+  inline csInteger csInteger::operator|(const csInteger& other) const { return csBitTwo_z(*this, other, 1); }
+  inline csInteger csInteger::operator^(const csInteger& other) const { return csBitTwo_z(*this, other, 2); }
+  inline csInteger csInteger::operator~() const { return csBitNot_z(*this); }
+
+  inline csInteger csInteger::operator<<(const csInteger& count) const
+  {
+    return csBitShl_z(*this, csBitCountOf_z(count));
+  }
+
+  inline csInteger csInteger::operator>>(const csInteger& count) const
+  {
+    return csBitShr_z(*this, csBitCountOf_z(count));
+  }
+
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csInteger csInteger::operator&(T n) const { return *this & csBitsFromIntegral_z(n); }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csInteger csInteger::operator|(T n) const { return *this | csBitsFromIntegral_z(n); }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csInteger csInteger::operator^(T n) const { return *this ^ csBitsFromIntegral_z(n); }
+
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csInteger csInteger::operator<<(T count) const
+  {
+    if constexpr (std::is_signed<T>::value)
+    {
+      if (count < (T)0)
+        csRaiseDomainError();
+    }
+    if ((unsigned long long)count > (unsigned long long)SIZE_MAX)
+      csRaiseDomainError();
+    return csBitShl_z(*this, (size_t)count);
+  }
+
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csInteger csInteger::operator>>(T count) const
+  {
+    if constexpr (std::is_signed<T>::value)
+    {
+      if (count < (T)0)
+        csRaiseDomainError();
+    }
+    if ((unsigned long long)count > (unsigned long long)SIZE_MAX)
+      csRaiseDomainError();
+    return csBitShr_z(*this, (size_t)count);
+  }
+
+  inline csInteger& csInteger::operator&=(const csInteger& other) { return *this = *this & other; }
+  inline csInteger& csInteger::operator|=(const csInteger& other) { return *this = *this | other; }
+  inline csInteger& csInteger::operator^=(const csInteger& other) { return *this = *this ^ other; }
+  inline csInteger& csInteger::operator<<=(const csInteger& count) { return *this = *this << count; }
+  inline csInteger& csInteger::operator>>=(const csInteger& count) { return *this = *this >> count; }
+
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csInteger& csInteger::operator&=(T n) { return *this = *this & n; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csInteger& csInteger::operator|=(T n) { return *this = *this | n; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csInteger& csInteger::operator^=(T n) { return *this = *this ^ n; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csInteger& csInteger::operator<<=(T count) { return *this = *this << count; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csInteger& csInteger::operator>>=(T count) { return *this = *this >> count; }
+
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+  CS_INLINE csInteger operator&(T n, const csInteger& number) { return number & n; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+  CS_INLINE csInteger operator|(T n, const csInteger& number) { return number | n; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+  CS_INLINE csInteger operator^(T n, const csInteger& number) { return number ^ n; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+  CS_INLINE csInteger operator<<(T n, const csInteger& count) { return csBitsFromIntegral_z(n) << count; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+  CS_INLINE csInteger operator>>(T n, const csInteger& count) { return csBitsFromIntegral_z(n) >> count; }
+
+  inline csRational csRational::operator&(const csRational& a) { return csRational(csInteger(*this) & csInteger(a)); }
+  inline csRational csRational::operator|(const csRational& a) { return csRational(csInteger(*this) | csInteger(a)); }
+  inline csRational csRational::operator^(const csRational& a) { return csRational(csInteger(*this) ^ csInteger(a)); }
+  inline csRational csRational::operator~() { return csRational(~csInteger(*this)); }
+  inline csRational csRational::operator<<(const csRational& count) { return csRational(csInteger(*this) << csInteger(count)); }
+  inline csRational csRational::operator>>(const csRational& count) { return csRational(csInteger(*this) >> csInteger(count)); }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csRational csRational::operator&(T n) { return *this & csRational(csBitsFromIntegral_z(n)); }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csRational csRational::operator|(T n) { return *this | csRational(csBitsFromIntegral_z(n)); }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csRational csRational::operator^(T n) { return *this ^ csRational(csBitsFromIntegral_z(n)); }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csRational csRational::operator<<(T count) { return csRational(csInteger(*this) << count); }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csRational csRational::operator>>(T count) { return csRational(csInteger(*this) >> count); }
+  inline csRational& csRational::operator&=(const csRational& a) { return *this = *this & a; }
+  inline csRational& csRational::operator|=(const csRational& a) { return *this = *this | a; }
+  inline csRational& csRational::operator^=(const csRational& a) { return *this = *this ^ a; }
+  inline csRational& csRational::operator<<=(const csRational& count) { return *this = *this << count; }
+  inline csRational& csRational::operator>>=(const csRational& count) { return *this = *this >> count; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csRational& csRational::operator&=(T n) { return *this = *this & n; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csRational& csRational::operator|=(T n) { return *this = *this | n; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csRational& csRational::operator^=(T n) { return *this = *this ^ n; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csRational& csRational::operator<<=(T count) { return *this = *this << count; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csRational& csRational::operator>>=(T count) { return *this = *this >> count; }
+
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+  CS_INLINE csRational operator&(T n, csRational number) { return number & n; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+  CS_INLINE csRational operator|(T n, csRational number) { return number | n; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+  CS_INLINE csRational operator^(T n, csRational number) { return number ^ n; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+  CS_INLINE csRational operator<<(T n, csRational count) { return csRational(csBitsFromIntegral_z(n) << csInteger(count)); }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+  CS_INLINE csRational operator>>(T n, csRational count) { return csRational(csBitsFromIntegral_z(n) >> csInteger(count)); }
+
   template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
   CS_FORCE_INLINE csInteger operator+(T n, const csInteger& number) { return number + csInteger((long long)n); }
   template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
@@ -1579,6 +2200,42 @@ enum { csIntegerStackLimbs = 32 };
  * @return Long long value.
  */
     long long toLongLong() const;
+/**
+ * @brief Bitwise operators on the integer value.
+ * The fraction is dropped toward zero, then the two's complement bits are used. The result is a real.
+ * A shift count uses that same integer. A negative count, or a count that does not fit in size_t, raises csError.
+ */
+    csReal operator&(const csReal& a);
+    csReal operator|(const csReal& a);
+    csReal operator^(const csReal& a);
+    csReal operator~();
+    csReal operator<<(const csReal& count);
+    csReal operator>>(const csReal& count);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csReal operator&(T n);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csReal operator|(T n);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csReal operator^(T n);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csReal operator<<(T count);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csReal operator>>(T count);
+    csReal& operator&=(const csReal& a);
+    csReal& operator|=(const csReal& a);
+    csReal& operator^=(const csReal& a);
+    csReal& operator<<=(const csReal& count);
+    csReal& operator>>=(const csReal& count);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csReal& operator&=(T n);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csReal& operator|=(T n);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csReal& operator^=(T n);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csReal& operator<<=(T count);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csReal& operator>>=(T count);
     csReal operator-() const;
     csReal& operator=(csReal a);
     void operator=(long a);
@@ -2206,6 +2863,42 @@ enum { csIntegerStackLimbs = 32 };
  * @param title Title printed before the values.
  */
     CSARITHMETIC_API void print(const char* title);
+/**
+ * @brief Bitwise operators on each part.
+ * Each part uses the integer value of that part, in two's complement. The fraction of a part is dropped toward zero.
+ * A shift moves both parts by the integer value of the count.
+ */
+    csComplex operator&(const csComplex& other);
+    csComplex operator|(const csComplex& other);
+    csComplex operator^(const csComplex& other);
+    csComplex operator~();
+    csComplex operator<<(const csComplex& count);
+    csComplex operator>>(const csComplex& count);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csComplex operator&(T n);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csComplex operator|(T n);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csComplex operator^(T n);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csComplex operator<<(T count);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csComplex operator>>(T count);
+    csComplex& operator&=(const csComplex& other);
+    csComplex& operator|=(const csComplex& other);
+    csComplex& operator^=(const csComplex& other);
+    csComplex& operator<<=(const csComplex& count);
+    csComplex& operator>>=(const csComplex& count);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csComplex& operator&=(T n);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csComplex& operator|=(T n);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csComplex& operator^=(T n);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csComplex& operator<<=(T count);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csComplex& operator>>=(T count);
     friend CSARITHMETIC_API std::ostream& operator<<(std::ostream& os, const csComplex& value);
   };
 
@@ -2632,8 +3325,170 @@ enum { csIntegerStackLimbs = 32 };
  * @param title Title printed before the values.
  */
     CSARITHMETIC_API void print(const char* title);
+/**
+ * @brief Bitwise operators on each part.
+ * Each part uses the integer value of that part, in two's complement. The fraction of a part is dropped toward zero.
+ * A shift moves both parts by the integer value of the count.
+ */
+    csComplex_q operator&(const csComplex_q& other);
+    csComplex_q operator|(const csComplex_q& other);
+    csComplex_q operator^(const csComplex_q& other);
+    csComplex_q operator~();
+    csComplex_q operator<<(const csComplex_q& count);
+    csComplex_q operator>>(const csComplex_q& count);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csComplex_q operator&(T n);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csComplex_q operator|(T n);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csComplex_q operator^(T n);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csComplex_q operator<<(T count);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csComplex_q operator>>(T count);
+    csComplex_q& operator&=(const csComplex_q& other);
+    csComplex_q& operator|=(const csComplex_q& other);
+    csComplex_q& operator^=(const csComplex_q& other);
+    csComplex_q& operator<<=(const csComplex_q& count);
+    csComplex_q& operator>>=(const csComplex_q& count);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csComplex_q& operator&=(T n);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csComplex_q& operator|=(T n);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csComplex_q& operator^=(T n);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csComplex_q& operator<<=(T count);
+    template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+    csComplex_q& operator>>=(T count);
     friend CSARITHMETIC_API std::ostream& operator<<(std::ostream& os, csComplex_q value);
   };
+
+  inline csReal csReal::operator&(const csReal& a) { return csReal(csInteger(*this) & csInteger(a)); }
+  inline csReal csReal::operator|(const csReal& a) { return csReal(csInteger(*this) | csInteger(a)); }
+  inline csReal csReal::operator^(const csReal& a) { return csReal(csInteger(*this) ^ csInteger(a)); }
+  inline csReal csReal::operator~() { return csReal(~csInteger(*this)); }
+  inline csReal csReal::operator<<(const csReal& count) { return csReal(csInteger(*this) << csInteger(count)); }
+  inline csReal csReal::operator>>(const csReal& count) { return csReal(csInteger(*this) >> csInteger(count)); }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csReal csReal::operator&(T n) { return *this & csReal(csBitsFromIntegral_z(n)); }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csReal csReal::operator|(T n) { return *this | csReal(csBitsFromIntegral_z(n)); }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csReal csReal::operator^(T n) { return *this ^ csReal(csBitsFromIntegral_z(n)); }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csReal csReal::operator<<(T count) { return csReal(csInteger(*this) << count); }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csReal csReal::operator>>(T count) { return csReal(csInteger(*this) >> count); }
+  inline csReal& csReal::operator&=(const csReal& a) { return *this = *this & a; }
+  inline csReal& csReal::operator|=(const csReal& a) { return *this = *this | a; }
+  inline csReal& csReal::operator^=(const csReal& a) { return *this = *this ^ a; }
+  inline csReal& csReal::operator<<=(const csReal& count) { return *this = *this << count; }
+  inline csReal& csReal::operator>>=(const csReal& count) { return *this = *this >> count; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csReal& csReal::operator&=(T n) { return *this = *this & n; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csReal& csReal::operator|=(T n) { return *this = *this | n; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csReal& csReal::operator^=(T n) { return *this = *this ^ n; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csReal& csReal::operator<<=(T count) { return *this = *this << count; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csReal& csReal::operator>>=(T count) { return *this = *this >> count; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+  CS_INLINE csReal operator&(T n, csReal number) { return number & n; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+  CS_INLINE csReal operator|(T n, csReal number) { return number | n; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+  CS_INLINE csReal operator^(T n, csReal number) { return number ^ n; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+  CS_INLINE csReal operator<<(T n, csReal count) { return csReal(csBitsFromIntegral_z(n) << csInteger(count)); }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+  CS_INLINE csReal operator>>(T n, csReal count) { return csReal(csBitsFromIntegral_z(n) >> csInteger(count)); }
+
+  inline csComplex csComplex::operator&(const csComplex& other) { return csComplex(real & other.real, imag & other.imag); }
+  inline csComplex csComplex::operator|(const csComplex& other) { return csComplex(real | other.real, imag | other.imag); }
+  inline csComplex csComplex::operator^(const csComplex& other) { return csComplex(real ^ other.real, imag ^ other.imag); }
+  inline csComplex csComplex::operator~() { return csComplex(~real, ~imag); }
+  inline csComplex csComplex::operator<<(const csComplex& count) { return csComplex(real << count.real, imag << count.real); }
+  inline csComplex csComplex::operator>>(const csComplex& count) { return csComplex(real >> count.real, imag >> count.real); }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csComplex csComplex::operator&(T n) { return csComplex(real & n, imag & n); }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csComplex csComplex::operator|(T n) { return csComplex(real | n, imag | n); }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csComplex csComplex::operator^(T n) { return csComplex(real ^ n, imag ^ n); }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csComplex csComplex::operator<<(T count) { return csComplex(real << count, imag << count); }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csComplex csComplex::operator>>(T count) { return csComplex(real >> count, imag >> count); }
+  inline csComplex& csComplex::operator&=(const csComplex& other) { return *this = *this & other; }
+  inline csComplex& csComplex::operator|=(const csComplex& other) { return *this = *this | other; }
+  inline csComplex& csComplex::operator^=(const csComplex& other) { return *this = *this ^ other; }
+  inline csComplex& csComplex::operator<<=(const csComplex& count) { return *this = *this << count; }
+  inline csComplex& csComplex::operator>>=(const csComplex& count) { return *this = *this >> count; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csComplex& csComplex::operator&=(T n) { return *this = *this & n; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csComplex& csComplex::operator|=(T n) { return *this = *this | n; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csComplex& csComplex::operator^=(T n) { return *this = *this ^ n; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csComplex& csComplex::operator<<=(T count) { return *this = *this << count; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csComplex& csComplex::operator>>=(T count) { return *this = *this >> count; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+  CS_INLINE csComplex operator&(T n, csComplex value) { return value & n; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+  CS_INLINE csComplex operator|(T n, csComplex value) { return value | n; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+  CS_INLINE csComplex operator^(T n, csComplex value) { return value ^ n; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+  CS_INLINE csComplex operator<<(T n, csComplex count) { return csComplex(csReal(csBitsFromIntegral_z(n)) << count.real, csReal(0L)); }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+  CS_INLINE csComplex operator>>(T n, csComplex count) { return csComplex(csReal(csBitsFromIntegral_z(n)) >> count.real, csReal(0L)); }
+
+  inline csComplex_q csComplex_q::operator&(const csComplex_q& other) { return csComplex_q(real & other.real, imag & other.imag); }
+  inline csComplex_q csComplex_q::operator|(const csComplex_q& other) { return csComplex_q(real | other.real, imag | other.imag); }
+  inline csComplex_q csComplex_q::operator^(const csComplex_q& other) { return csComplex_q(real ^ other.real, imag ^ other.imag); }
+  inline csComplex_q csComplex_q::operator~() { return csComplex_q(~real, ~imag); }
+  inline csComplex_q csComplex_q::operator<<(const csComplex_q& count) { return csComplex_q(real << count.real, imag << count.real); }
+  inline csComplex_q csComplex_q::operator>>(const csComplex_q& count) { return csComplex_q(real >> count.real, imag >> count.real); }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csComplex_q csComplex_q::operator&(T n) { return csComplex_q(real & n, imag & n); }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csComplex_q csComplex_q::operator|(T n) { return csComplex_q(real | n, imag | n); }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csComplex_q csComplex_q::operator^(T n) { return csComplex_q(real ^ n, imag ^ n); }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csComplex_q csComplex_q::operator<<(T count) { return csComplex_q(real << count, imag << count); }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csComplex_q csComplex_q::operator>>(T count) { return csComplex_q(real >> count, imag >> count); }
+  inline csComplex_q& csComplex_q::operator&=(const csComplex_q& other) { return *this = *this & other; }
+  inline csComplex_q& csComplex_q::operator|=(const csComplex_q& other) { return *this = *this | other; }
+  inline csComplex_q& csComplex_q::operator^=(const csComplex_q& other) { return *this = *this ^ other; }
+  inline csComplex_q& csComplex_q::operator<<=(const csComplex_q& count) { return *this = *this << count; }
+  inline csComplex_q& csComplex_q::operator>>=(const csComplex_q& count) { return *this = *this >> count; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csComplex_q& csComplex_q::operator&=(T n) { return *this = *this & n; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csComplex_q& csComplex_q::operator|=(T n) { return *this = *this | n; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csComplex_q& csComplex_q::operator^=(T n) { return *this = *this ^ n; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csComplex_q& csComplex_q::operator<<=(T count) { return *this = *this << count; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type>
+  inline csComplex_q& csComplex_q::operator>>=(T count) { return *this = *this >> count; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+  CS_INLINE csComplex_q operator&(T n, csComplex_q value) { return value & n; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+  CS_INLINE csComplex_q operator|(T n, csComplex_q value) { return value | n; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+  CS_INLINE csComplex_q operator^(T n, csComplex_q value) { return value ^ n; }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+  CS_INLINE csComplex_q operator<<(T n, csComplex_q count) { return csComplex_q(csRational(csBitsFromIntegral_z(n)) << count.real, csRational((long)0)); }
+  template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
+  CS_INLINE csComplex_q operator>>(T n, csComplex_q count) { return csComplex_q(csRational(csBitsFromIntegral_z(n)) >> count.real, csRational((long)0)); }
 
   template<class T, typename std::enable_if<std::is_integral<T>::value, int>::type = 0>
   CS_INLINE csComplex_q operator+(T n, csComplex_q value) { return value + n; }

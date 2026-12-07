@@ -12,7 +12,7 @@ csArithmeticOpt keeps the formula. An integer, a rational, a real or a complex v
 a = (b * c + d) / e - f;
 ```
 
-is the calculation. The product, the sum, the quotient and the difference stay visible, in that order, with the same parentheses you would use on paper. The same shape works for `csInteger`, `csRational`, `csReal` and, in the latest edition, `csComplex`. Where the type allows it, a machine integer or a `double` can stand in one of the places. When you want to update a value without naming a new one, the in-place forms `+=`, `-=`, `*=` and `/=` are there.
+is the calculation. The product, the sum, the quotient and the difference stay visible, in that order, with the same parentheses you would use on paper. `&`, `|`, `^`, `~`, `<<` and `>>` are there as well: they use the two's complement of the integer value, on each part of a complex number. The same shape works for `csInteger`, `csRational`, `csReal` and, in the latest edition, `csComplex`. Where the type allows it, a machine integer or a `double` can stand in one of the places. When you want to update a value without naming a new one, the in-place forms `+=`, `-=`, `*=` and `/=` are there.
 
 That is the point of the library. The later editions carry the arithmetic under those operators: base 10^9, Karatsuba, recursive division, base 2^32, Toom-3, a Fourier product, Newton division for very large quotients. Calling code does not switch algorithms, and it does not thread a carry by hand. You pick an edition, you write the expression, and that edition does the rest.
 

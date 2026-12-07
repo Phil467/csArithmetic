@@ -8,6 +8,8 @@ Quotients whose divisor and length are both at least 100 000 limbs use Newton di
 
 An integer, a rational, a real, a complex and a rational complex convert to one another. The conversion stays on the limbs. A cast toward an integer drops the fraction toward zero.
 
+`&`, `|`, `^`, `~`, `<<` and `>>` use that integer value in two's complement. A rational or a real drops its fraction toward zero. A complex value applies the operator to each part. Left shift multiplies by a power of two. Right shift rounds toward minus infinity.
+
 # Version 13
 
 Reprend la version 12. Les algorithmes des entiers, des rationnels et des réels ne changent pas.

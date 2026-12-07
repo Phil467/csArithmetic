@@ -16,7 +16,7 @@ A number in a chosen shape is direct to create and to inspect. A decimal text is
 a = (b * c + d) / e - f;
 ```
 
-The same line works for `csInteger`, `csRational`, `csReal` and `csComplex`. Under the operators sit Karatsuba, Toom-3, a Fourier product, recursive division, and Newton division for very large quotients. The Fourier product tries a floating-point transform, checks that every coefficient rounded to an integer, and otherwise uses the modular transform. Calling code does not choose the algorithm.
+The same line works for `csInteger`, `csRational`, `csReal` and `csComplex`. So do the bitwise operators `&`, `|`, `^`, `~`, `<<` and `>>`: they use the two's complement of the integer value. A rational or a real drops its fraction toward zero. A complex value applies the operator to each part. A left shift multiplies by a power of two, and a right shift rounds toward minus infinity. Under the arithmetic operators sit Karatsuba, Toom-3, a Fourier product, recursive division, and Newton division for very large quotients. The Fourier product tries a floating-point transform, checks that every coefficient rounded to an integer, and otherwise uses the modular transform. Calling code does not choose the algorithm.
 
 The edition to use is [opt/csArithmeticOpt-15](opt/csArithmeticOpt-15). Earlier editions, including edition 13, keep their original names in [opt/previous](opt/previous). An integer, a rational, a real, a complex and a rational complex convert to one another. Elementary functions on all of them are in [csMath](https://github.com/Phil467/csMath), which builds against edition 15.
 
@@ -99,6 +99,8 @@ csArithmetic calcule sur des entiers, des rationnels, des réels et des complexe
 Elle sert la recherche en mathématiques et en optimisation. Deux méthodes de résolution se comparent côte à côte, sur des valeurs aussi larges que la question l’exige, dans un code qui se relit. L’essai porte sur la méthode, et la largeur du calcul suit l’essai.
 
 La bibliothèque se compile sur un ordinateur et sur un téléphone, avec un éditeur tel que [Cxxdroid](opt/csArithmeticOpt-15/build/android/CXXDROID.md).
+
+Les opérateurs `&`, `|`, `^`, `~`, `<<` et `>>` agissent sur le complément à deux de la valeur entière. Un rationnel ou un réel abandonne sa fraction vers zéro. Un complexe applique l’opérateur à chaque partie. Un décalage à gauche multiplie par une puissance de deux, un décalage à droite arrondit vers moins l’infini.
 
 Un nombre d’une forme précise se construit directement. Un texte décimal est un constructeur. `csPow10` fabrique une puissance de dix. `random` tire un entier, un rationnel, un réel ou un complexe avec un nombre de chiffres, une plage de chiffres, un signe et un exposant, ou une valeur entre deux bornes. Un réel peut répéter sa mantisse, une section ou une tranche, ce qui écrit un développement périodique. `print` et `printScientific` affichent le résultat.
 
