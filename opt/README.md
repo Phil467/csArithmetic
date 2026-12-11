@@ -26,11 +26,12 @@ Clarity here is not a lack of structure. It means the structure you see is the s
 
 ## Editions
 
-The edition to use is [csArithmeticOpt-15](csArithmeticOpt-15), next to this file. Earlier editions, including edition 13, keep their original names in [previous](previous). GitHub lists folders alphabetically, so those names are not a chronology. This table is.
+The edition to use is [csArithmeticOpt-16](csArithmeticOpt-16), next to this file. Earlier editions, including edition 15, keep their original names in [previous](previous). GitHub lists folders alphabetically, so those names are not a chronology. This table is.
 
 | Folder | What changes |
 |---|---|
-| [csArithmeticOpt-15](csArithmeticOpt-15) | Floating-point Fourier product above 1 024 limbs, checked against an integer and otherwise computed by the modular transform. AVX2 and FMA butterflies when the compiler enables them. Casts between the numeric types |
+| [csArithmeticOpt-16](csArithmeticOpt-16) | Newton division falls back when a block correction would itself be a Newton division. Same public types as edition 15 |
+| [previous/csArithmeticOpt-15](previous/csArithmeticOpt-15) | Floating-point Fourier product above 1 024 limbs, checked against an integer and otherwise computed by the modular transform. AVX2 and FMA butterflies when the compiler enables them. Casts between the numeric types |
 | [previous/csArithmeticOpt-13](previous/csArithmeticOpt-13) | `csComplex` and `csComplex_q`, modular Fourier product, prebuilt libraries |
 | [previous/csArithmeticOpt-12](previous/csArithmeticOpt-12) | `csInteger` |
 | [previous/csArithmeticOpt-11](previous/csArithmeticOpt-11) | Names: `csRational`, `csReal` |
@@ -43,11 +44,11 @@ The edition to use is [csArithmeticOpt-15](csArithmeticOpt-15), next to this fil
 | [previous/csArithmeticOpt-4](previous/csArithmeticOpt-4) … [previous/csArithmeticOpt-2](previous/csArithmeticOpt-2) | Tables, stack temporaries, pointer walks |
 | [previous/csArithmeticOpt](previous/csArithmeticOpt) | Forced inlining of the digit operations, still in base 10 |
 
-Each folder has a `VERSION.md` describing what that edition changes. For new work, use edition 15. Edition 13 and the earlier editions stay so a result can be tied to the code that produced it.
+Each folder has a `VERSION.md` describing what that edition changes. For new work, use edition 16. Edition 15 and the earlier editions stay so a result can be tied to the code that produced it.
 
 A later edition is added under its own name. The folders already in `previous` keep their names.
 
-Edition 15 ships compiled static libraries in `csArithmeticOpt-15/build/`: Linux x86_64, Windows (MinGW, UCRT64) and Android arm64, for [Cxxdroid](csArithmeticOpt-15/build/android/CXXDROID.md). Edition 13 keeps its own archives in `previous/csArithmeticOpt-13/build/`.
+Edition 16 ships compiled static libraries in `csArithmeticOpt-16/build/`: Linux x86_64, Windows (MinGW, UCRT64) and Android arm64, for [Cxxdroid](csArithmeticOpt-16/build/android/CXXDROID.md). Edition 15 keeps its own archives in `previous/csArithmeticOpt-15/build/`.
 
 ## Not in these editions
 
@@ -55,7 +56,7 @@ Personal experiments on roots are not part of this publication. The arithmetic, 
 
 The complex modulus is an integer square root. The known bits double at each step, and each step divides only a slice of the number.
 
-## Using edition 15
+## Using edition 16
 
 The static library is linked with `CSARITHMETIC_STATIC` defined before the header, so the declarations are not imported from a DLL.
 
@@ -98,4 +99,4 @@ csArithmeticOpt reprend csArithmetic en gardant la formule visible. Là où d'au
 a = (b * c + d) / e - f;
 ```
 
-pour un entier, un rationnel, un réel ou un complexe. La valeur absolue, la partie entière, la puissance entière et les puissances de dix portent le même nom sur chaque type. Karatsuba, Toom-3, la transformée de Fourier et la division de Newton sont sous les opérateurs. Le détail de chaque édition est dans son `VERSION.md`. L'édition à utiliser est [csArithmeticOpt-15](csArithmeticOpt-15). Les éditions précédentes, dont l'édition 13, sont dans [previous](previous), sous leur nom d'origine.
+pour un entier, un rationnel, un réel ou un complexe. La valeur absolue, la partie entière, la puissance entière et les puissances de dix portent le même nom sur chaque type. Karatsuba, Toom-3, la transformée de Fourier et la division de Newton sont sous les opérateurs. Le détail de chaque édition est dans son `VERSION.md`. L'édition à utiliser est [csArithmeticOpt-16](csArithmeticOpt-16). Les éditions précédentes, dont l'édition 15, sont dans [previous](previous), sous leur nom d'origine.

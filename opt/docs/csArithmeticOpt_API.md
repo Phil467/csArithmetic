@@ -1,6 +1,6 @@
 # csArithmeticOpt — API
 
-**Edition 15 — Copyright Philippe Levang Azeufack**
+**Edition 16 — Copyright Philippe Levang Azeufack**
 
 Reference for the published edition of `csArithmeticOpt`. The interface is the expression: values and operators, not a list of buffers.
 
@@ -33,7 +33,7 @@ Old names from earlier editions remain as `[[deprecated]]` wrappers.
 
 ## Reference
 
-Each entry is the declaration in `csArithmeticOpt15.h` and the documentation comment that introduces it.
+Each entry is the declaration in `csArithmeticOpt16.h` and the documentation comment that introduces it. Newton division falls back to the recursive division when a block correction would itself be a Newton division.
 
 
 ## csInteger
