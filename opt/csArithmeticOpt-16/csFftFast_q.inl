@@ -166,43 +166,50 @@ static void csFftBitReverse_q(double* re, double* im, size_t n) {
 template <int Inverse>
 static void csFftDitStages_q(double* re, double* im, const double* twRe, const double* twIm, size_t L) {
   size_t off = 0;
+#if CS_FFT_AVX2
+  const __m256d signMask = _mm256_set1_pd(-0.0);
+#endif
   for (size_t len = 2; len <= L; len <<= 1) {
     size_t half = len >> 1;
     const double* wr = twRe + off;
     const double* wi = twIm + off;
     for (size_t i = 0; i < L; i += len) {
+      double* reLo = re + i;
+      double* imLo = im + i;
+      double* reHi = reLo + half;
+      double* imHi = imLo + half;
       size_t j = 0;
 #if CS_FFT_AVX2
       for (; j + 4 <= half; j += 4) {
         __m256d wrv = _mm256_loadu_pd(wr + j);
         __m256d wiv = _mm256_loadu_pd(wi + j);
         if (Inverse)
-          wiv = _mm256_xor_pd(wiv, _mm256_set1_pd(-0.0));
-        __m256d ur = _mm256_loadu_pd(re + i + j);
-        __m256d ui = _mm256_loadu_pd(im + i + j);
-        __m256d xr = _mm256_loadu_pd(re + i + j + half);
-        __m256d xi = _mm256_loadu_pd(im + i + j + half);
+          wiv = _mm256_xor_pd(wiv, signMask);
+        __m256d ur = _mm256_loadu_pd(reLo + j);
+        __m256d ui = _mm256_loadu_pd(imLo + j);
+        __m256d xr = _mm256_loadu_pd(reHi + j);
+        __m256d xi = _mm256_loadu_pd(imHi + j);
         __m256d tr = _mm256_fmsub_pd(xr, wrv, _mm256_mul_pd(xi, wiv));
         __m256d ti = _mm256_fmadd_pd(xr, wiv, _mm256_mul_pd(xi, wrv));
-        _mm256_storeu_pd(re + i + j, _mm256_add_pd(ur, tr));
-        _mm256_storeu_pd(im + i + j, _mm256_add_pd(ui, ti));
-        _mm256_storeu_pd(re + i + j + half, _mm256_sub_pd(ur, tr));
-        _mm256_storeu_pd(im + i + j + half, _mm256_sub_pd(ui, ti));
+        _mm256_storeu_pd(reLo + j, _mm256_add_pd(ur, tr));
+        _mm256_storeu_pd(imLo + j, _mm256_add_pd(ui, ti));
+        _mm256_storeu_pd(reHi + j, _mm256_sub_pd(ur, tr));
+        _mm256_storeu_pd(imHi + j, _mm256_sub_pd(ui, ti));
       }
 #endif
       for (; j < half; ++j) {
         double wjr = wr[j];
         double wji = Inverse ? -wi[j] : wi[j];
-        double xr = re[i + j + half];
-        double xi = im[i + j + half];
+        double xr = reHi[j];
+        double xi = imHi[j];
         double tr = xr * wjr - xi * wji;
         double ti = xr * wji + xi * wjr;
-        double ur = re[i + j];
-        double ui = im[i + j];
-        re[i + j] = ur + tr;
-        im[i + j] = ui + ti;
-        re[i + j + half] = ur - tr;
-        im[i + j + half] = ui - ti;
+        double ur = reLo[j];
+        double ui = imLo[j];
+        reLo[j] = ur + tr;
+        imLo[j] = ui + ti;
+        reHi[j] = ur - tr;
+        imHi[j] = ui - ti;
       }
     }
     off += half;

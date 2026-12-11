@@ -215,16 +215,21 @@ CS_INLINE int csCmpLimbs_q(const uint32_t* a, size_t na, const uint32_t* b, size
  * @param r Integer in limbs.
  */
 CS_INLINE void csAdd_q(const uint32_t* a, size_t na, const uint32_t* b, size_t nb, csLimbs_q& r) {
+  size_t common = na < nb ? na : nb;
   size_t m = na > nb ? na : nb;
+  const uint32_t* rest = na >= nb ? a : b;
   r.reserve(m + 1);
+  uint32_t* rp = r.p;
   uint64_t carry = 0;
-  for (size_t i = 0; i < m; ++i) {
-    uint64_t cur = carry;
-    if (i < na)
-      cur += a[i];
-    if (i < nb)
-      cur += b[i];
-    r.p[i] = (uint32_t)cur;
+  size_t i = 0;
+  for (; i < common; ++i) {
+    uint64_t cur = carry + a[i] + b[i];
+    rp[i] = (uint32_t)cur;
+    carry = cur >> 32;
+  }
+  for (; i < m; ++i) {
+    uint64_t cur = carry + rest[i];
+    rp[i] = (uint32_t)cur;
     carry = cur >> 32;
   }
   if (carry) {
@@ -246,16 +251,29 @@ CS_INLINE void csAdd_q(const uint32_t* a, size_t na, const uint32_t* b, size_t n
  */
 CS_INLINE void csSub_q(const uint32_t* a, size_t na, const uint32_t* b, size_t nb, csLimbs_q& r) {
   r.reserve(na);
+  uint32_t* rp = r.p;
+  size_t common = na < nb ? na : nb;
   int64_t borrow = 0;
-  for (size_t i = 0; i < na; ++i) {
-    int64_t cur = (int64_t)a[i] - (i < nb ? (int64_t)b[i] : 0) - borrow;
+  size_t i = 0;
+  for (; i < common; ++i) {
+    int64_t cur = (int64_t)a[i] - (int64_t)b[i] - borrow;
     if (cur < 0) {
       cur += CS_BASE_Q;
       borrow = 1;
     } else {
       borrow = 0;
     }
-    r.p[i] = (uint32_t)cur;
+    rp[i] = (uint32_t)cur;
+  }
+  for (; i < na; ++i) {
+    int64_t cur = (int64_t)a[i] - borrow;
+    if (cur < 0) {
+      cur += CS_BASE_Q;
+      borrow = 1;
+    } else {
+      borrow = 0;
+    }
+    rp[i] = (uint32_t)cur;
   }
   r.n = na;
   r.trim();
@@ -351,8 +369,9 @@ CS_INLINE void csMulSchoolRaw_q(const uint32_t* a, size_t na, const uint32_t* b,
   memset(r, 0, (na + nb) * sizeof(uint32_t));
   for (size_t i = 0; i < na; ++i) {
     uint64_t carry = 0;
+    uint32_t ai = a[i];
     for (size_t j = 0; j < nb; ++j) {
-      uint64_t cur = (uint64_t)r[i + j] + (uint64_t)a[i] * b[j] + carry;
+      uint64_t cur = (uint64_t)r[i + j] + (uint64_t)ai * b[j] + carry;
       r[i + j] = (uint32_t)cur;
       carry = cur >> 32;
     }
@@ -374,15 +393,18 @@ CS_INLINE void csAddRaw_q(const uint32_t* a, size_t na, const uint32_t* b, size_
     nr = 0;
     return;
   }
+  size_t common = na < nb ? na : nb;
   size_t m = na > nb ? na : nb;
+  const uint32_t* rest = na >= nb ? a : b;
   uint64_t carry = 0;
   size_t i = 0;
+  for (; i < common; ++i) {
+    uint64_t cur = carry + a[i] + b[i];
+    r[i] = (uint32_t)cur;
+    carry = cur >> 32;
+  }
   for (; i < m; ++i) {
-    uint64_t cur = carry;
-    if (i < na)
-      cur += a[i];
-    if (i < nb)
-      cur += b[i];
+    uint64_t cur = carry + rest[i];
     r[i] = (uint32_t)cur;
     carry = cur >> 32;
   }
@@ -407,9 +429,11 @@ CS_INLINE void csSubRaw_q(uint32_t* a, size_t& na, size_t acap, const uint32_t* 
     csKaraOverflow_q = 1;
     return;
   }
-  int borrow = 0;
-  for (size_t i = 0; i < n; ++i) {
-    __int128 cur = (i < na ? (__int128)a[i] : 0) - (i < nb ? (__int128)b[i] : 0) - borrow;
+  size_t common = na < nb ? na : nb;
+  int64_t borrow = 0;
+  size_t i = 0;
+  for (; i < common; ++i) {
+    int64_t cur = (int64_t)a[i] - (int64_t)b[i] - borrow;
     if (cur < 0) {
       cur += CS_BASE_Q;
       borrow = 1;
@@ -417,6 +441,29 @@ CS_INLINE void csSubRaw_q(uint32_t* a, size_t& na, size_t acap, const uint32_t* 
       borrow = 0;
     }
     a[i] = (uint32_t)cur;
+  }
+  if (na >= nb) {
+    for (; i < na; ++i) {
+      int64_t cur = (int64_t)a[i] - borrow;
+      if (cur < 0) {
+        cur += CS_BASE_Q;
+        borrow = 1;
+      } else {
+        borrow = 0;
+      }
+      a[i] = (uint32_t)cur;
+    }
+  } else {
+    for (; i < nb; ++i) {
+      int64_t cur = -(int64_t)b[i] - borrow;
+      if (cur < 0) {
+        cur += CS_BASE_Q;
+        borrow = 1;
+      } else {
+        borrow = 0;
+      }
+      a[i] = (uint32_t)cur;
+    }
   }
   if (borrow) {
     csKaraOverflow_q = 1;
@@ -434,15 +481,32 @@ CS_INLINE void csSubRaw_q(uint32_t* a, size_t& na, size_t acap, const uint32_t* 
  * @param offset Parameter @p offset.
  */
 CS_INLINE void csAddInto_q(uint32_t* dst, size_t dstLen, const uint32_t* src, size_t ns, size_t offset) {
+  if (offset >= dstLen) {
+    if (ns)
+      csKaraOverflow_q = 1;
+    return;
+  }
+  uint32_t* p = dst + offset;
+  size_t room = dstLen - offset;
+  size_t n = ns < room ? ns : room;
   uint64_t carry = 0;
   size_t i = 0;
-  while (i < ns || carry) {
-    if (offset + i >= dstLen) {
+  for (; i < n; ++i) {
+    uint64_t cur = carry + p[i] + src[i];
+    p[i] = (uint32_t)cur;
+    carry = cur >> 32;
+  }
+  if (i < ns) {
+    csKaraOverflow_q = 1;
+    return;
+  }
+  while (carry) {
+    if (i >= room) {
       csKaraOverflow_q = 1;
       return;
     }
-    uint64_t cur = carry + dst[offset + i] + (i < ns ? src[i] : 0);
-    dst[offset + i] = (uint32_t)cur;
+    uint64_t cur = carry + p[i];
+    p[i] = (uint32_t)cur;
     carry = cur >> 32;
     ++i;
   }
@@ -685,21 +749,44 @@ CS_INLINE void csAddShiftSigned_q(uint32_t* dst, size_t dstLen, const csSigned_q
     csAddInto_q(dst, dstLen, c.p, c.n, shift);
     return;
   }
-  int borrow = 0;
+  if (shift >= dstLen) {
+    csKaraOverflow_q = 1;
+    return;
+  }
+  uint32_t* p = dst + shift;
+  const uint32_t* cp = c.p;
+  size_t cn = c.n;
+  size_t room = dstLen - shift;
+  size_t n = cn < room ? cn : room;
+  int64_t borrow = 0;
   size_t i = 0;
-  while (i < c.n || borrow) {
-    if (shift + i >= dstLen) {
-      csKaraOverflow_q = 1;
-      return;
-    }
-    int64_t cur = (int64_t)dst[shift + i] - (i < c.n ? (int64_t)c.p[i] : 0) - borrow;
+  for (; i < n; ++i) {
+    int64_t cur = (int64_t)p[i] - (int64_t)cp[i] - borrow;
     if (cur < 0) {
       cur += CS_BASE_Q;
       borrow = 1;
     } else {
       borrow = 0;
     }
-    dst[shift + i] = (uint32_t)cur;
+    p[i] = (uint32_t)cur;
+  }
+  if (i < cn) {
+    csKaraOverflow_q = 1;
+    return;
+  }
+  while (borrow) {
+    if (i >= room) {
+      csKaraOverflow_q = 1;
+      return;
+    }
+    int64_t cur = (int64_t)p[i] - borrow;
+    if (cur < 0) {
+      cur += CS_BASE_Q;
+      borrow = 1;
+    } else {
+      borrow = 0;
+    }
+    p[i] = (uint32_t)cur;
     ++i;
   }
 }
@@ -989,10 +1076,11 @@ CS_INLINE void csDivModKnuth_q(const uint32_t* u0, size_t un, const uint32_t* v0
   if (vn == 1) {
     uint32_t vd = v0[0];
     q.reserve(un);
+    uint32_t* qp = q.p;
     uint64_t rem = 0;
     for (size_t i = un; i-- > 0; ) {
       uint64_t cur = (rem << 32) + u0[i];
-      q.p[i] = (uint32_t)(cur / vd);
+      qp[i] = (uint32_t)(cur / vd);
       rem = cur % vd;
     }
     q.n = un;
@@ -1014,55 +1102,62 @@ CS_INLINE void csDivModKnuth_q(const uint32_t* u0, size_t un, const uint32_t* v0
   q.reserve(qn);
   memset(q.p, 0, qn * sizeof(uint32_t));
   q.n = qn;
+  uint32_t* up = u.p;
+  uint32_t* vp = v.p;
+  uint32_t* qp = q.p;
+  uint32_t vTop = vp[vn - 1];
+  uint32_t vNext = vp[vn - 2];
   for (int j = (int)un - (int)vn; j >= 0; --j) {
-    uint64_t num = ((uint64_t)u.p[j + vn] << 32) + u.p[j + vn - 1];
+    uint32_t* uj = up + j;
+    uint64_t num = ((uint64_t)uj[vn] << 32) + uj[vn - 1];
     uint64_t qhat, rhat;
-    if (u.p[j + vn] >= v.p[vn - 1]) {
+    if (uj[vn] >= vTop) {
       qhat = CS_BASE_Q - 1;
-      rhat = num - qhat * v.p[vn - 1];
+      rhat = num - qhat * vTop;
     } else {
-      qhat = num / v.p[vn - 1];
-      rhat = num % v.p[vn - 1];
+      qhat = num / vTop;
+      rhat = num % vTop;
     }
-    while (qhat >= (uint64_t)CS_BASE_Q || (rhat < (uint64_t)CS_BASE_Q && qhat * (uint64_t)v.p[vn - 2] > (rhat << 32) + u.p[j + vn - 2])) {
+    while (qhat >= (uint64_t)CS_BASE_Q || (rhat < (uint64_t)CS_BASE_Q && qhat * (uint64_t)vNext > (rhat << 32) + uj[vn - 2])) {
       --qhat;
-      rhat += v.p[vn - 1];
+      rhat += vTop;
     }
     uint64_t carry = 0;
     int borrow = 0;
     for (size_t i = 0; i < vn; ++i) {
-      uint64_t prod = qhat * (uint64_t)v.p[i] + carry;
+      uint64_t prod = qhat * (uint64_t)vp[i] + carry;
       carry = prod >> 32;
       uint32_t digit = (uint32_t)prod;
-      int64_t cur = (int64_t)u.p[j + i] - (int64_t)digit - borrow;
+      int64_t cur = (int64_t)uj[i] - (int64_t)digit - borrow;
       if (cur < 0) {
         cur += CS_BASE_Q;
         borrow = 1;
       } else {
         borrow = 0;
       }
-      u.p[j + i] = (uint32_t)cur;
+      uj[i] = (uint32_t)cur;
     }
-    int64_t last = (int64_t)u.p[j + vn] - (int64_t)carry - borrow;
+    int64_t last = (int64_t)uj[vn] - (int64_t)carry - borrow;
     if (last < 0) {
       --qhat;
       uint64_t c = 0;
       for (size_t i = 0; i < vn; ++i) {
-        uint64_t s = (uint64_t)u.p[j + i] + v.p[i] + c;
-        u.p[j + i] = (uint32_t)s;
+        uint64_t s = (uint64_t)uj[i] + vp[i] + c;
+        uj[i] = (uint32_t)s;
         c = s >> 32;
       }
       last += (int64_t)CS_BASE_Q + (int64_t)c;
     }
-    u.p[j + vn] = (uint32_t)last;
-    q.p[j] = (uint32_t)qhat;
+    uj[vn] = (uint32_t)last;
+    qp[j] = (uint32_t)qhat;
   }
   q.trim();
   r.reserve(vn);
+  uint32_t* rp = r.p;
   uint64_t rem = 0;
   for (size_t i = vn; i-- > 0; ) {
-    uint64_t cur = (rem << 32) + u.p[i];
-    r.p[i] = (uint32_t)(cur / d);
+    uint64_t cur = (rem << 32) + up[i];
+    rp[i] = (uint32_t)(cur / d);
     rem = cur % d;
   }
   r.n = vn;
@@ -1086,10 +1181,17 @@ CS_INLINE int csCmpShifted_q(const uint32_t* a, size_t na, const uint32_t* b, si
   size_t bl = nb == 0 ? 0 : shift + nb;
   if (na != bl)
     return na < bl ? -1 : 1;
-  for (size_t i = na; i-- > 0; ) {
-    uint32_t bv = (i >= shift && i - shift < nb) ? b[i - shift] : 0;
+  size_t i = na;
+  while (i > shift) {
+    --i;
+    uint32_t bv = b[i - shift];
     if (a[i] != bv)
       return a[i] < bv ? -1 : 1;
+  }
+  while (i > 0) {
+    --i;
+    if (a[i] != 0)
+      return 1;
   }
   return 0;
 }
@@ -1106,10 +1208,58 @@ CS_INLINE int csCmpShifted_q(const uint32_t* a, size_t na, const uint32_t* b, si
  * @param nd Parameter @p nd.
  */
 CS_INLINE void csSubShifted_q(const uint32_t* a, size_t na, const uint32_t* b, size_t nb, size_t shift, uint32_t* dst, size_t& nd) {
-  int borrow = 0;
-  size_t m = na > shift + nb ? na : shift + nb;
-  for (size_t i = 0; i < m; ++i) {
-    int64_t cur = (i < na ? (int64_t)a[i] : 0) - (i >= shift && i - shift < nb ? (int64_t)b[i - shift] : 0) - borrow;
+  size_t endB = shift + nb;
+  size_t m = na > endB ? na : endB;
+  int64_t borrow = 0;
+  size_t i = 0;
+  size_t head = shift < m ? shift : m;
+  size_t aHead = na < head ? na : head;
+  for (; i < aHead; ++i) {
+    int64_t cur = (int64_t)a[i] - borrow;
+    if (cur < 0) {
+      cur += CS_BASE_Q;
+      borrow = 1;
+    } else {
+      borrow = 0;
+    }
+    dst[i] = (uint32_t)cur;
+  }
+  for (; i < head; ++i) {
+    int64_t cur = -borrow;
+    if (cur < 0) {
+      cur += CS_BASE_Q;
+      borrow = 1;
+    } else {
+      borrow = 0;
+    }
+    dst[i] = (uint32_t)cur;
+  }
+  size_t mid = endB < m ? endB : m;
+  size_t aMid = na < mid ? na : mid;
+  if (aMid < i)
+    aMid = i;
+  for (; i < aMid; ++i) {
+    int64_t cur = (int64_t)a[i] - (int64_t)b[i - shift] - borrow;
+    if (cur < 0) {
+      cur += CS_BASE_Q;
+      borrow = 1;
+    } else {
+      borrow = 0;
+    }
+    dst[i] = (uint32_t)cur;
+  }
+  for (; i < mid; ++i) {
+    int64_t cur = -(int64_t)b[i - shift] - borrow;
+    if (cur < 0) {
+      cur += CS_BASE_Q;
+      borrow = 1;
+    } else {
+      borrow = 0;
+    }
+    dst[i] = (uint32_t)cur;
+  }
+  for (; i < m; ++i) {
+    int64_t cur = (int64_t)a[i] - borrow;
     if (cur < 0) {
       cur += CS_BASE_Q;
       borrow = 1;
@@ -1134,13 +1284,58 @@ CS_INLINE void csSubShifted_q(const uint32_t* a, size_t na, const uint32_t* b, s
  * @param nd Parameter @p nd.
  */
 CS_INLINE void csSubFromShifted_q(const uint32_t* b, size_t nb, size_t shift, const uint32_t* a, size_t na, uint32_t* dst, size_t& nd) {
-  int borrow = 0;
-  size_t m = shift + nb;
-  if (na > m)
-    m = na;
-  for (size_t i = 0; i < m; ++i) {
-    int64_t bv = (i >= shift && i - shift < nb) ? (int64_t)b[i - shift] : 0;
-    int64_t cur = bv - (i < na ? (int64_t)a[i] : 0) - borrow;
+  size_t endB = shift + nb;
+  size_t m = na > endB ? na : endB;
+  int64_t borrow = 0;
+  size_t i = 0;
+  size_t head = shift < m ? shift : m;
+  size_t aHead = na < head ? na : head;
+  for (; i < aHead; ++i) {
+    int64_t cur = -(int64_t)a[i] - borrow;
+    if (cur < 0) {
+      cur += CS_BASE_Q;
+      borrow = 1;
+    } else {
+      borrow = 0;
+    }
+    dst[i] = (uint32_t)cur;
+  }
+  for (; i < head; ++i) {
+    int64_t cur = -borrow;
+    if (cur < 0) {
+      cur += CS_BASE_Q;
+      borrow = 1;
+    } else {
+      borrow = 0;
+    }
+    dst[i] = (uint32_t)cur;
+  }
+  size_t mid = endB < m ? endB : m;
+  size_t aMid = na < mid ? na : mid;
+  if (aMid < i)
+    aMid = i;
+  for (; i < aMid; ++i) {
+    int64_t cur = (int64_t)b[i - shift] - (int64_t)a[i] - borrow;
+    if (cur < 0) {
+      cur += CS_BASE_Q;
+      borrow = 1;
+    } else {
+      borrow = 0;
+    }
+    dst[i] = (uint32_t)cur;
+  }
+  for (; i < mid; ++i) {
+    int64_t cur = (int64_t)b[i - shift] - borrow;
+    if (cur < 0) {
+      cur += CS_BASE_Q;
+      borrow = 1;
+    } else {
+      borrow = 0;
+    }
+    dst[i] = (uint32_t)cur;
+  }
+  for (; i < m; ++i) {
+    int64_t cur = -(int64_t)a[i] - borrow;
     if (cur < 0) {
       cur += CS_BASE_Q;
       borrow = 1;
@@ -1249,6 +1444,7 @@ CS_INLINE void csDivUnbal_q(const uint32_t* A, size_t aLen, const uint32_t* B, s
   uint32_t* Qacc = ar.take(csAccCap_q);
   memset(Qacc, 0, csAccCap_q * sizeof(uint32_t));
   size_t csAccN_q = 0;
+  size_t limbBytes = n * sizeof(uint32_t);
   while (m > n && !csDivOverflow_q) {
     size_t drop = m - n;
     size_t topN = cn > drop ? csSigLen_q(cur + drop, cn - drop) : 0;
@@ -1265,7 +1461,7 @@ CS_INLINE void csDivUnbal_q(const uint32_t* A, size_t aLen, const uint32_t* B, s
         break;
       }
       memmove(Qacc + n, Qacc, csAccN_q * sizeof(uint32_t));
-      memset(Qacc, 0, n * sizeof(uint32_t));
+      memset(Qacc, 0, limbBytes);
       csAccN_q += n;
     }
     if (qq)
@@ -1279,7 +1475,8 @@ CS_INLINE void csDivUnbal_q(const uint32_t* A, size_t aLen, const uint32_t* B, s
     if (rr)
       memcpy(nxt + drop, r, rr * sizeof(uint32_t));
     size_t nn = csSigLen_q(nxt, drop + rr);
-    memset(cur, 0, (aLen + 2) * sizeof(uint32_t));
+    if (cn)
+      memset(cur, 0, cn * sizeof(uint32_t));
     if (nn)
       memcpy(cur, nxt, nn * sizeof(uint32_t));
     cn = nn;

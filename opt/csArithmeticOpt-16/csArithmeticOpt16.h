@@ -1251,15 +1251,20 @@ enum { csIntegerStackLimbs = 32 };
     bool negativeSign = false;
     if (self.negative == other.negative)
     {
+      size_t common = leftCount < rightCount ? leftCount : rightCount;
       size_t n = leftCount > rightCount ? leftCount : rightCount;
+      const uint32_t* rest = leftCount >= rightCount ? leftDigits : rightDigits;
       uint64_t carry = 0;
-      for (size_t i = 0; i < n; ++i)
+      size_t i = 0;
+      for (; i < common; ++i)
       {
-        uint64_t sum = carry;
-        if (i < leftCount)
-          sum += leftDigits[i];
-        if (i < rightCount)
-          sum += rightDigits[i];
+        uint64_t sum = carry + leftDigits[i] + rightDigits[i];
+        raw[i] = (uint32_t)sum;
+        carry = sum >> 32;
+      }
+      for (; i < n; ++i)
+      {
+        uint64_t sum = carry + rest[i];
         raw[i] = (uint32_t)sum;
         carry = sum >> 32;
       }
@@ -1280,10 +1285,24 @@ enum { csIntegerStackLimbs = 32 };
       const uint32_t* low = order > 0 ? rightDigits : leftDigits;
       size_t highCount = order > 0 ? leftCount : rightCount;
       size_t lowCount = order > 0 ? rightCount : leftCount;
+      size_t common = lowCount < highCount ? lowCount : highCount;
       int64_t borrow = 0;
-      for (size_t i = 0; i < highCount; ++i)
+      size_t i = 0;
+      for (; i < common; ++i)
       {
-        int64_t diff = (int64_t)high[i] - borrow - (i < lowCount ? (int64_t)low[i] : 0);
+        int64_t diff = (int64_t)high[i] - (int64_t)low[i] - borrow;
+        if (diff < 0)
+        {
+          diff += 4294967296LL;
+          borrow = 1;
+        }
+        else
+          borrow = 0;
+        raw[i] = (uint32_t)diff;
+      }
+      for (; i < highCount; ++i)
+      {
+        int64_t diff = (int64_t)high[i] - borrow;
         if (diff < 0)
         {
           diff += 4294967296LL;
@@ -1328,9 +1347,10 @@ enum { csIntegerStackLimbs = 32 };
     for (size_t i = 0; i < leftCount; ++i)
     {
       uint64_t carry = 0;
+      uint32_t left = leftDigits[i];
       for (size_t j = 0; j < rightCount; ++j)
       {
-        uint64_t sum = (uint64_t)raw[i + j] + (uint64_t)leftDigits[i] * rightDigits[j] + carry;
+        uint64_t sum = (uint64_t)raw[i + j] + (uint64_t)left * rightDigits[j] + carry;
         raw[i + j] = (uint32_t)sum;
         carry = sum >> 32;
       }
