@@ -1877,7 +1877,8 @@ enum { csIntegerStackLimbs = 32 };
       if ((wide >> 64) == 0)
       {
         csInteger out;
-        out.set((uint64_t)wide, number.negative);
+        out.value = (uint64_t)wide;
+        out.negative = number.negative && out.value != 0;
         return out;
       }
     }
@@ -1930,18 +1931,22 @@ enum { csIntegerStackLimbs = 32 };
       if (bits >= 64)
       {
         if (number.negative)
-          out.set(1ull, true);
+        {
+          out.value = 1;
+          out.negative = true;
+        }
         return out;
       }
       if (!number.negative)
       {
-        out.set(number.value >> bits, false);
+        out.value = number.value >> bits;
         return out;
       }
       uint64_t quot = number.value >> bits;
       if ((number.value & ((1ull << bits) - 1ull)) != 0)
         quot += 1ull;
-      out.set(quot, true);
+      out.value = quot;
+      out.negative = quot != 0;
       return out;
     }
     uint32_t word[2];
